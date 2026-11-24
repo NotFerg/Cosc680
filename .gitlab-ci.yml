@@ -1,0 +1,29 @@
+# Run checks on merge requests, and again when changes land on a shared branch.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && ($CI_COMMIT_BRANCH == "development" || $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH)'
+
+default:
+  image: node:24-bookworm-slim
+
+stages:
+  - verify
+
+backend-install:
+  stage: verify
+  script:
+    - cd backend
+    - npm ci --cache .npm --prefer-offline
+  cache:
+    key:
+      files:
+        - backend/package-lock.json
+    paths:
+      - backend/.npm/
+
+frontend-install:
+  stage: verify
+  script:
+    - cd frontend
+    - npm ci
