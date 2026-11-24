@@ -92,3 +92,9 @@ $RECYCLE.BIN/
 # ==========================================
 .vercel/
 .netlify/
+
+
+# Environment files: do not commit secrets
+.env
+.env.*
+!.env.example
