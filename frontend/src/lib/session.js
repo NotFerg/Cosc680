@@ -41,3 +41,44 @@ export async function initializeSession(client) {
     return createAuthState(null)
   }
 }
+
+export function subscribeToAuthChanges(client, onStateChange) {
+  if (typeof client?.auth?.onAuthStateChange !== 'function') {
+    onStateChange(createAuthState(null))
+    return () => {}
+  }
+
+  let active = true
+  let subscription
+
+  try {
+    const { data } = client.auth.onAuthStateChange(
+      (event, session) => {
+        if (!active) return
+
+        const nextSession = event === 'SIGNED_OUT'
+          ? null
+          : session
+
+        onStateChange(createAuthState(nextSession))
+      },
+    )
+
+    subscription = data?.subscription
+
+    if (typeof subscription?.unsubscribe !== 'function') {
+      throw new Error('Invalid authentication subscription')
+    }
+  } catch {
+    active = false
+    onStateChange(createAuthState(null))
+    return () => {}
+  }
+
+  return () => {
+    if (!active) return
+
+    active = false
+    subscription.unsubscribe()
+  }
+}

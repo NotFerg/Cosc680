@@ -1,6 +1,11 @@
 
 import { describe, it, expect, vi } from 'vitest'
-import { createAuthState, initializeSession } from './session.js'
+
+import {
+  createAuthState,
+  initializeSession,
+  subscribeToAuthChanges,
+} from './session.js'
 
 function createMockSession() {
   return {
@@ -218,5 +223,208 @@ describe('initializeSession', () => {
     expect(result.status).toBe('unauthenticated')
     expect(result.session).toBeNull()
     expect(result.user).toBeNull()
+  })
+})
+
+describe('subscribeToAuthChanges', () => {
+  function createMockAuthClient() {
+    let listener
+
+    const unsubscribe = vi.fn()
+
+    const onAuthStateChange = vi.fn((callback) => {
+      listener = callback
+
+      return {
+        data: {
+          subscription: { unsubscribe },
+        },
+      }
+    })
+
+    return {
+      client: {
+        auth: { onAuthStateChange },
+      },
+      emit(event, session) {
+        listener?.(event, session)
+      },
+      unsubscribe,
+    }
+  }
+
+  it('handles an initial session event', () => {
+    const mock = createMockAuthClient()
+    const onStateChange = vi.fn()
+    const session = createMockSession()
+
+    subscribeToAuthChanges(mock.client, onStateChange)
+
+    mock.emit('INITIAL_SESSION', session)
+
+    expect(onStateChange).toHaveBeenCalledWith({
+      status: 'authenticated',
+      session,
+      user: session.user,
+    })
+  })
+
+  it('updates authentication state after sign-in', () => {
+    const mock = createMockAuthClient()
+    const onStateChange = vi.fn()
+    const session = createMockSession()
+
+    subscribeToAuthChanges(mock.client, onStateChange)
+
+    mock.emit('SIGNED_IN', session)
+
+    expect(onStateChange).toHaveBeenCalledWith({
+      status: 'authenticated',
+      session,
+      user: session.user,
+    })
+  })
+
+  it('clears authentication state after sign-out', () => {
+    const mock = createMockAuthClient()
+    const onStateChange = vi.fn()
+
+    subscribeToAuthChanges(mock.client, onStateChange)
+
+    mock.emit('SIGNED_OUT', null)
+
+    expect(onStateChange).toHaveBeenCalledWith({
+      status: 'unauthenticated',
+      session: null,
+      user: null,
+    })
+  })
+
+  it('updates the session after token refresh', () => {
+    const mock = createMockAuthClient()
+    const onStateChange = vi.fn()
+    const session = createMockSession()
+
+    subscribeToAuthChanges(mock.client, onStateChange)
+
+    mock.emit('SIGNED_IN', session)
+
+    const refreshedSession = {
+      ...session,
+      access_token: 'refreshed-access-token',
+    }
+
+    mock.emit('TOKEN_REFRESHED', refreshedSession)
+
+    expect(onStateChange).toHaveBeenCalledTimes(2)
+
+    expect(onStateChange).toHaveBeenLastCalledWith({
+      status: 'authenticated',
+      session: refreshedSession,
+      user: refreshedSession.user,
+    })
+  })
+
+  it('unsubscribes from authentication events', () => {
+    const mock = createMockAuthClient()
+    const onStateChange = vi.fn()
+
+    const cleanup = subscribeToAuthChanges(
+      mock.client,
+      onStateChange,
+    )
+
+    cleanup()
+
+    expect(mock.unsubscribe).toHaveBeenCalledTimes(1)
+  })
+
+  it('handles an unavailable Supabase client', () => {
+    const onStateChange = vi.fn()
+
+    const cleanup = subscribeToAuthChanges(
+      null,
+      onStateChange,
+    )
+
+    expect(onStateChange).toHaveBeenCalledWith({
+      status: 'unauthenticated',
+      session: null,
+      user: null,
+    })
+
+    expect(typeof cleanup).toBe('function')
+    expect(() => cleanup()).not.toThrow()
+  })
+
+  it('handles subscription registration errors', () => {
+    const onStateChange = vi.fn()
+
+    const client = {
+      auth: {
+        onAuthStateChange: vi.fn(() => {
+          throw new Error('Subscription failed')
+        }),
+      },
+    }
+
+    const cleanup = subscribeToAuthChanges(
+      client,
+      onStateChange,
+    )
+
+    expect(onStateChange).toHaveBeenCalledWith({
+      status: 'unauthenticated',
+      session: null,
+      user: null,
+    })
+
+    expect(() => cleanup()).not.toThrow()
+  })
+
+  it('unsubscribes only once when cleanup is repeated', () => {
+    const mock = createMockAuthClient()
+    const onStateChange = vi.fn()
+
+    const cleanup = subscribeToAuthChanges(
+      mock.client,
+      onStateChange,
+    )
+
+    cleanup()
+    cleanup()
+
+    expect(mock.unsubscribe).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores authentication events after cleanup', () => {
+    const mock = createMockAuthClient()
+    const onStateChange = vi.fn()
+
+    const cleanup = subscribeToAuthChanges(
+      mock.client,
+      onStateChange,
+    )
+
+    cleanup()
+
+    mock.emit('SIGNED_IN', createMockSession())
+
+    expect(onStateChange).not.toHaveBeenCalled()
+  })
+
+  it('clears the session on sign-out even if a session is supplied', () => {
+    const mock = createMockAuthClient()
+    const onStateChange = vi.fn()
+
+    subscribeToAuthChanges(mock.client, onStateChange)
+
+    mock.emit('SIGNED_OUT', createMockSession())
+
+    expect(onStateChange).toHaveBeenCalledWith({
+      status: 'unauthenticated',
+      session: null,
+      user: null,
+    })
   })
 })
