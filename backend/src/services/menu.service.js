@@ -1,5 +1,6 @@
 import supabase from "../lib/supabase.js";
 
+// Get vendor menu of a single vendor
 export async function getVendorMenu(vendorId) {
   const query = supabase
     .from("menu_items")
