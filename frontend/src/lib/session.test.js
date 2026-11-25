@@ -5,6 +5,7 @@ import {
   createAuthState,
   initializeSession,
   subscribeToAuthChanges,
+  startSessionManagement,
 } from './session.js'
 
 function createMockSession() {
@@ -426,5 +427,146 @@ describe('subscribeToAuthChanges', () => {
       session: null,
       user: null,
     })
+  })
+})
+
+describe('startSessionManagement', () => {
+  function createControlledClient() {
+    let resolveSession
+    let listener
+
+    const pendingSession = new Promise((resolve) => {
+      resolveSession = resolve
+    })
+
+    const unsubscribe = vi.fn()
+
+    const client = {
+      auth: {
+        getSession: vi.fn(() => pendingSession),
+
+        onAuthStateChange: vi.fn((callback) => {
+          listener = callback
+
+          return {
+            data: {
+              subscription: { unsubscribe },
+            },
+          }
+        }),
+      },
+    }
+
+    return {
+      client,
+      unsubscribe,
+
+      resolveSession(session) {
+        resolveSession({
+          data: { session },
+          error: null,
+        })
+      },
+
+      emit(event, session) {
+        listener?.(event, session)
+      },
+    }
+  }
+
+  it('initializes authentication state when no event occurs', async () => {
+    const mock = createControlledClient()
+    const onStateChange = vi.fn()
+    const session = createMockSession()
+
+    const cleanup = startSessionManagement(
+      mock.client,
+      onStateChange,
+    )
+
+    mock.resolveSession(session)
+
+    await vi.waitFor(() => {
+      expect(onStateChange).toHaveBeenLastCalledWith({
+        status: 'authenticated',
+        session,
+        user: session.user,
+      })
+    })
+
+    cleanup()
+  })
+
+  it('does not restore an old session after sign-out', async () => {
+    const mock = createControlledClient()
+    const onStateChange = vi.fn()
+    const oldSession = createMockSession()
+
+    const cleanup = startSessionManagement(
+      mock.client,
+      onStateChange,
+    )
+
+    mock.emit('SIGNED_OUT', null)
+
+    mock.resolveSession(oldSession)
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(onStateChange).toHaveBeenCalledTimes(1)
+
+    expect(onStateChange).toHaveBeenLastCalledWith({
+      status: 'unauthenticated',
+      session: null,
+      user: null,
+    })
+
+    cleanup()
+  })
+
+  it('does not overwrite a new login with an old initialization result', async () => {
+    const mock = createControlledClient()
+    const onStateChange = vi.fn()
+    const session = createMockSession()
+
+    const cleanup = startSessionManagement(
+      mock.client,
+      onStateChange,
+    )
+
+    mock.emit('SIGNED_IN', session)
+
+    mock.resolveSession(null)
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(onStateChange).toHaveBeenCalledTimes(1)
+
+    expect(onStateChange).toHaveBeenLastCalledWith({
+      status: 'authenticated',
+      session,
+      user: session.user,
+    })
+
+    cleanup()
+  })
+
+  it('ignores initialization results after cleanup', async () => {
+    const mock = createControlledClient()
+    const onStateChange = vi.fn()
+
+    const cleanup = startSessionManagement(
+      mock.client,
+      onStateChange,
+    )
+
+    cleanup()
+
+    mock.resolveSession(createMockSession())
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(onStateChange).not.toHaveBeenCalled()
+    expect(mock.unsubscribe).toHaveBeenCalledTimes(1)
   })
 })

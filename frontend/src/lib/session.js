@@ -82,3 +82,32 @@ export function subscribeToAuthChanges(client, onStateChange) {
     subscription.unsubscribe()
   }
 }
+
+
+export function startSessionManagement(client, onStateChange) {
+  let active = true
+  let hasAuthEvent = false
+
+  const unsubscribe = subscribeToAuthChanges(
+    client,
+    (state) => {
+      if (!active) return
+
+      hasAuthEvent = true
+      onStateChange(state)
+    },
+  )
+
+  initializeSession(client).then((state) => {
+    if (!active || hasAuthEvent) return
+
+    onStateChange(state)
+  })
+
+  return () => {
+    if (!active) return
+
+    active = false
+    unsubscribe()
+  }
+}
