@@ -1,6 +1,6 @@
 
-import { describe, it, expect } from 'vitest'
-import { createAuthState } from './session.js'
+import { describe, it, expect, vi } from 'vitest'
+import { createAuthState, initializeSession } from './session.js'
 
 function createMockSession() {
   return {
@@ -114,5 +114,109 @@ describe('createAuthState', () => {
     const result = createAuthState(session)
 
     expect(result.status).toBe('unauthenticated')
+  })
+})
+
+describe('initializeSession', () => {
+  it('restores an existing valid session', async () => {
+    const session = createMockSession()
+
+    const getSessionMock = vi.fn().mockResolvedValue({
+      data: { session },
+      error: null,
+    })
+
+    const client = {
+      auth: { getSession: getSessionMock },
+    }
+
+    const result = await initializeSession(client)
+
+    expect(getSessionMock).toHaveBeenCalledTimes(1)
+    expect(result).toEqual({
+      status: 'authenticated',
+      session,
+      user: session.user,
+    })
+  })
+
+  it('returns unauthenticated when no session exists', async () => {
+    const client = {
+      auth: {
+        getSession: vi.fn().mockResolvedValue({
+          data: { session: null },
+          error: null,
+        }),
+      },
+    }
+
+    const result = await initializeSession(client)
+
+    expect(result).toEqual({
+      status: 'unauthenticated',
+      session: null,
+      user: null,
+    })
+  })
+
+  it('handles session recovery errors', async () => {
+    const client = {
+      auth: {
+        getSession: vi.fn().mockResolvedValue({
+          data: { session: null },
+          error: { message: 'Session recovery failed' },
+        }),
+      },
+    }
+
+    const result = await initializeSession(client)
+
+    expect(result.status).toBe('unauthenticated')
+    expect(result.session).toBeNull()
+    expect(result.user).toBeNull()
+  })
+
+  it('handles unexpected exceptions', async () => {
+    const client = {
+      auth: {
+        getSession: vi.fn().mockRejectedValue(
+          new Error('Network error'),
+        ),
+      },
+    }
+
+    const result = await initializeSession(client)
+
+    expect(result.status).toBe('unauthenticated')
+    expect(result.session).toBeNull()
+    expect(result.user).toBeNull()
+  })
+
+  it('handles an unavailable Supabase client', async () => {
+    const result = await initializeSession(null)
+
+    expect(result.status).toBe('unauthenticated')
+    expect(result.session).toBeNull()
+    expect(result.user).toBeNull()
+  })
+
+  it('rejects an expired session returned by the SDK', async () => {
+    const session = createMockSession()
+    session.expires_at = Math.floor(Date.now() / 1000) - 60
+
+    const client = {
+      auth: {
+        getSession: vi.fn().mockResolvedValue({
+          data: { session },
+          error: null,
+        }),
+      },
+    }
+
+    const result = await initializeSession(client)
+
+    expect(result.status).toBe('unauthenticated')
+    expect(result.session).toBeNull()
+    expect(result.user).toBeNull()
   })
 })

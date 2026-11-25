@@ -23,3 +23,21 @@ export function createAuthState(
     user: session.user,
   }
 }
+
+export async function initializeSession(client) {
+  if (typeof client?.auth?.getSession !== 'function') {
+    return createAuthState(null)
+  }
+
+  try {
+    const { data, error } = await client.auth.getSession()
+
+    if (error) {
+      return createAuthState(null)
+    }
+
+    return createAuthState(data?.session)
+  } catch {
+    return createAuthState(null)
+  }
+}
