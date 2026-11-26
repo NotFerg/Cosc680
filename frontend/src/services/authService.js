@@ -1,15 +1,56 @@
-const INVALID_LOGIN_MESSAGE = 'Email or password is incorrect. Please try again.'
-const SERVICE_ERROR_MESSAGE = 'Login service is temporarily unavailable. Please try again.'
+
+const AUTH_ERROR_MESSAGES = Object.freeze({
+  INVALID_CREDENTIALS:
+    'Email or password is incorrect. Please try again.',
+  SERVICE_UNAVAILABLE:
+    'Login service is temporarily unavailable. Please try again.',
+  UNEXPECTED_ERROR:
+    'Sign-in could not be completed. Please try again.',
+})
+
+export class AuthenticationError extends Error {
+  constructor(code) {
+    const safeCode = Object.hasOwn(AUTH_ERROR_MESSAGES, code)
+      ? code
+      : 'UNEXPECTED_ERROR'
+
+    super(AUTH_ERROR_MESSAGES[safeCode])
+    this.name = 'AuthenticationError'
+    this.code = safeCode
+  }
+}
+
+function classifyAuthError(error) {
+  const { status, code } = error
+
+  if (status >= 500 || status === 429) {
+    return 'SERVICE_UNAVAILABLE'
+  }
+
+  if (
+    code === 'invalid_credentials' ||
+    code === 'user_not_found' ||
+    (!code && status === 400)
+  ) {
+    return 'INVALID_CREDENTIALS'
+  }
+
+  return 'UNEXPECTED_ERROR'
+}
 
 export async function signInWithEmail(client, email, password) {
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    throw new AuthenticationError('UNEXPECTED_ERROR')
+  }
+
   const normalizedEmail = email.trim()
 
   if (!normalizedEmail || !password) {
-    throw new Error(INVALID_LOGIN_MESSAGE)
+    throw new AuthenticationError('INVALID_CREDENTIALS')
   }
 
   if (typeof client?.auth?.signInWithPassword !== 'function') {
-    throw new Error(SERVICE_ERROR_MESSAGE)
+    throw new AuthenticationError('SERVICE_UNAVAILABLE')
   }
 
   let result
@@ -20,22 +61,20 @@ export async function signInWithEmail(client, email, password) {
       password,
     })
   } catch {
-    throw new Error(SERVICE_ERROR_MESSAGE)
+    throw new AuthenticationError('SERVICE_UNAVAILABLE')
   }
 
   if (result?.error) {
-    if (result.error.status >= 500 || result.error.status === 429) {
-      throw new Error(SERVICE_ERROR_MESSAGE)
-    }
-
-    throw new Error(INVALID_LOGIN_MESSAGE)
+    throw new AuthenticationError(
+      classifyAuthError(result.error),
+    )
   }
 
   const user = result?.data?.user
   const session = result?.data?.session
 
   if (!user?.id || !session?.access_token) {
-    throw new Error('Sign-in could not be completed. Please try again.')
+    throw new AuthenticationError('UNEXPECTED_ERROR')
   }
 
   return {

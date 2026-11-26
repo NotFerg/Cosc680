@@ -118,6 +118,7 @@ describe('signInWithEmail', () => {
       'Sign-in could not be completed. Please try again.',
     )
   })
+
   it('handles network failures without exposing internal error details', async () => {
     const client = {
       auth: {
@@ -136,5 +137,186 @@ describe('signInWithEmail', () => {
     ).rejects.toThrow(
       'Login service is temporarily unavailable. Please try again.',
     )
+  })
+
+  it('returns a structured error code for invalid credentials', async () => {
+    const client = {
+      auth: {
+        signInWithPassword: vi.fn().mockResolvedValue({
+          data: { user: null, session: null },
+          error: {
+            status: 400,
+            code: 'invalid_credentials',
+            message: 'Invalid login credentials',
+          },
+        }),
+      },
+    }
+
+    await expect(
+      signInWithEmail(
+        client,
+        'test@example.com',
+        'wrong-password',
+      ),
+    ).rejects.toMatchObject({
+      code: 'INVALID_CREDENTIALS',
+      message: 'Email or password is incorrect. Please try again.',
+    })
+  })
+
+  it.each([
+    {
+      status: 400,
+      code: 'invalid_credentials',
+      message: 'Incorrect password',
+    },
+    {
+      status: 400,
+      code: 'invalid_credentials',
+      message: 'User not found',
+    },
+  ])('returns a generic message for credential error: $message', async (error) => {
+    const client = {
+      auth: {
+        signInWithPassword: vi.fn().mockResolvedValue({
+          data: { user: null, session: null },
+          error,
+        }),
+      },
+    }
+
+    await expect(
+      signInWithEmail(
+        client,
+        'test@example.com',
+        'wrong-password',
+      ),
+    ).rejects.toMatchObject({
+      code: 'INVALID_CREDENTIALS',
+      message: 'Email or password is incorrect. Please try again.',
+    })
+  })
+
+  it.each([500, 503, 429])(
+    'returns SERVICE_UNAVAILABLE for HTTP status %i',
+    async (status) => {
+      const client = {
+        auth: {
+          signInWithPassword: vi.fn().mockResolvedValue({
+            data: { user: null, session: null },
+            error: {
+              status,
+              message: 'Internal service details',
+            },
+          }),
+        },
+      }
+
+      await expect(
+        signInWithEmail(client, 'test@example.com', 'password'),
+      ).rejects.toMatchObject({
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Login service is temporarily unavailable. Please try again.',
+      })
+    },
+  )
+
+  it('returns SERVICE_UNAVAILABLE for network failures', async () => {
+    const client = {
+      auth: {
+        signInWithPassword: vi.fn().mockRejectedValue(
+          new Error('Network connection failed'),
+        ),
+      },
+    }
+
+    await expect(
+      signInWithEmail(client, 'test@example.com', 'password'),
+    ).rejects.toMatchObject({
+      code: 'SERVICE_UNAVAILABLE',
+      message: 'Login service is temporarily unavailable. Please try again.',
+    })
+  })
+
+  it('returns SERVICE_UNAVAILABLE when the client is missing', async () => {
+    await expect(
+      signInWithEmail(null, 'test@example.com', 'password'),
+    ).rejects.toMatchObject({
+      code: 'SERVICE_UNAVAILABLE',
+      message: 'Login service is temporarily unavailable. Please try again.',
+    })
+  })
+
+  it.each([
+    {
+      status: 400,
+      code: 'unexpected_failure',
+      message: 'Unexpected internal failure',
+    },
+    {
+      status: 403,
+      code: 'configuration_error',
+      message: 'Authentication configuration error',
+    },
+  ])('handles unexpected API error: $code', async (error) => {
+    const client = {
+      auth: {
+        signInWithPassword: vi.fn().mockResolvedValue({
+          data: { user: null, session: null },
+          error,
+        }),
+      },
+    }
+
+    await expect(
+      signInWithEmail(client, 'test@example.com', 'password'),
+    ).rejects.toMatchObject({
+      code: 'UNEXPECTED_ERROR',
+      message: 'Sign-in could not be completed. Please try again.',
+    })
+  })
+
+  it('returns UNEXPECTED_ERROR for an incomplete response', async () => {
+    const client = {
+      auth: {
+        signInWithPassword: vi.fn().mockResolvedValue({
+          data: {
+            user: { id: 'user-1' },
+            session: null,
+          },
+          error: null,
+        }),
+      },
+    }
+
+    await expect(
+      signInWithEmail(client, 'test@example.com', 'password'),
+    ).rejects.toMatchObject({
+      code: 'UNEXPECTED_ERROR',
+      message: 'Sign-in could not be completed. Please try again.',
+    })
+  })
+
+  it.each([
+    [null, 'password'],
+    [12345, 'password'],
+    ['test@example.com', null],
+    ['test@example.com', 12345],
+  ])('handles invalid input types safely', async (email, password) => {
+    const client = {
+      auth: {
+        signInWithPassword: vi.fn(),
+      },
+    }
+
+    await expect(
+      signInWithEmail(client, email, password),
+    ).rejects.toMatchObject({
+      code: 'UNEXPECTED_ERROR',
+      message: 'Sign-in could not be completed. Please try again.',
+    })
+
+    expect(client.auth.signInWithPassword).not.toHaveBeenCalled()
   })
 })
