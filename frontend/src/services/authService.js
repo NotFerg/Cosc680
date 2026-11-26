@@ -1,3 +1,4 @@
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 
 const AUTH_ERROR_MESSAGES = Object.freeze({
   INVALID_CREDENTIALS:
@@ -20,16 +21,27 @@ export class AuthenticationError extends Error {
   }
 }
 
+
 function classifyAuthError(error) {
   const { status, code } = error
 
-  if (status >= 500 || status === 429) {
+  if (
+    isAuthRetryableFetchError(error) ||
+    status >= 500 ||
+    status === 429 ||
+    code === 'over_request_rate_limit' ||
+    code === 'request_timeout'
+  ) {
     return 'SERVICE_UNAVAILABLE'
   }
 
   if (
     code === 'invalid_credentials' ||
     code === 'user_not_found' ||
+    code === 'email_not_confirmed' ||
+    code === 'phone_not_confirmed' ||
+    code === 'user_banned' ||
+    code === 'user_sso_managed' ||
     (!code && status === 400)
   ) {
     return 'INVALID_CREDENTIALS'
@@ -37,6 +49,7 @@ function classifyAuthError(error) {
 
   return 'UNEXPECTED_ERROR'
 }
+
 
 export async function signInWithEmail(client, email, password) {
   if (typeof email !== 'string' || typeof password !== 'string') {
