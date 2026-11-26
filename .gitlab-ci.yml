@@ -27,3 +27,5 @@ frontend-install:
   script:
     - cd frontend
     - npm ci
+    - npm run test --if-present
+    - npm run build
