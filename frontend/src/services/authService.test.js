@@ -1,78 +1,140 @@
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, it, expect, vi } from 'vitest'
+import { signInWithEmail } from './authService.js'
 
-const { signInMock } = vi.hoisted(() => ({
-  signInMock: vi.fn(),
-}));
+describe('signInWithEmail', () => {
+  it('returns the user identity and session after successful login', async () => {
+    const expectedSession = {
+      access_token: 'mock-access-token',
+    }
 
-vi.mock("../lib/supabase.js", () => ({
-  supabase: {
-    auth: {
-      signInWithPassword: signInMock,
-    },
-  },
-}));
-
-import { loginWithEmail } from "./authService";
-
-describe("loginWithEmail", () => {
-  beforeEach(() => {
-    signInMock.mockReset();
-  });
-
-  it("returns the user when login succeeds", async () => {
-    const user = { id: "test-user-1" };
-
-    signInMock.mockResolvedValue({
+    const signInMock = vi.fn().mockResolvedValue({
       data: {
-        user,
-        session: { access_token: "test-token" },
+        user: {
+          id: 'user-123',
+          email: 'jasper@example.com',
+        },
+        session: expectedSession,
       },
       error: null,
-    });
+    })
 
-    const result = await loginWithEmail(
-      "test@example.com",
-      "Password123!"
-    );
+    const client = {
+      auth: {
+        signInWithPassword: signInMock,
+      },
+    }
 
-    expect(result).toEqual(user);
+    const result = await signInWithEmail(
+      client,
+      ' jasper@example.com ',
+      'test-password',
+    )
+
     expect(signInMock).toHaveBeenCalledWith({
-      email: "test@example.com",
-      password: "Password123!",
-    });
-  });
+      email: 'jasper@example.com',
+      password: 'test-password',
+    })
 
-  it("rejects invalid credentials", async () => {
-    signInMock.mockResolvedValue({
-      data: { user: null, session: null },
-      error: { message: "Invalid login credentials" },
-    });
+    expect(result.user).toEqual({
+      id: 'user-123',
+      email: 'jasper@example.com',
+    })
 
-    await expect(
-      loginWithEmail("test@example.com", "wrong-password")
-    ).rejects.toThrow("Authentication failed");
-  });
+    expect(result.session).toBe(expectedSession)
+  })
 
-  it("rejects a missing session", async () => {
-    signInMock.mockResolvedValue({
-      data: {
-        user: { id: "test-user-1" },
-        session: null,
+  it('returns a generic message for incorrect credentials', async () => {
+    const client = {
+      auth: {
+        signInWithPassword: vi.fn().mockResolvedValue({
+          data: { user: null, session: null },
+          error: {
+            status: 400,
+            message: 'Invalid login credentials',
+          },
+        }),
       },
-      error: null,
-    });
+    }
 
     await expect(
-      loginWithEmail("test@example.com", "Password123!")
-    ).rejects.toThrow("Authentication failed");
-  });
+      signInWithEmail(
+        client,
+        'unknown@example.com',
+        'wrong-password',
+      ),
+    ).rejects.toThrow(
+      'Email or password is incorrect. Please try again.',
+    )
+  })
 
-  it("handles authentication service failures", async () => {
-    signInMock.mockRejectedValue(new Error("Network error"));
+  it('handles authentication service errors without exposing their details', async () => {
+    const client = {
+      auth: {
+        signInWithPassword: vi.fn().mockResolvedValue({
+          data: null,
+          error: {
+            status: 503,
+            message: 'Internal service details',
+          },
+        }),
+      },
+    }
 
     await expect(
-      loginWithEmail("test@example.com", "Password123!")
-    ).rejects.toThrow("Network error");
-  });
-});
+      signInWithEmail(
+        client,
+        'jasper@example.com',
+        'test-password',
+      ),
+    ).rejects.toThrow(
+      'Login service is temporarily unavailable. Please try again.',
+    )
+  })
+
+  it('rejects a missing session in an otherwise successful response', async () => {
+    const client = {
+      auth: {
+        signInWithPassword: vi.fn().mockResolvedValue({
+          data: {
+            user: {
+              id: 'user-123',
+              email: 'jasper@example.com',
+            },
+            session: null,
+          },
+          error: null,
+        }),
+      },
+    }
+
+    await expect(
+      signInWithEmail(
+        client,
+        'jasper@example.com',
+        'test-password',
+      ),
+    ).rejects.toThrow(
+      'Sign-in could not be completed. Please try again.',
+    )
+  })
+  it('handles network failures without exposing internal error details', async () => {
+    const client = {
+      auth: {
+        signInWithPassword: vi.fn().mockRejectedValue(
+          new Error('Network error'),
+        ),
+      },
+    }
+
+    await expect(
+      signInWithEmail(
+        client,
+        'jasper@example.com',
+        'test-password',
+      ),
+    ).rejects.toThrow(
+      'Login service is temporarily unavailable. Please try again.',
+    )
+  })
+})

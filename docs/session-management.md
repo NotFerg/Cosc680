@@ -13,7 +13,7 @@ The session management implementation separates authentication logic, React stat
 | File | Responsibility |
 |---|---|
 | `frontend/src/lib/supabase.js` | Shared Supabase client |
-| `frontend/src/lib/auth.js` | Email and password authentication |
+| `frontend/src/services/authService.js` | Email and password authentication |
 | `frontend/src/lib/session.js` | Session validation, initialisation and event management |
 | `frontend/src/auth/AuthProvider.jsx` | Shared React authentication context |
 | `frontend/src/main.jsx` | Application-level provider registration |
