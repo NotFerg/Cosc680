@@ -1,8 +1,22 @@
 import { getVendorMenu } from "./services/menu.service.js";
+import { listVendors } from "./services/vendor.service.js";
 import { Router } from "express";
 const router = Router();
 
-// Fetches route to get menu of single vendor
+//Returns list of all vendors
+router.get("/", async (req, res) => {
+  try {
+    const response = await listVendors();
+    res.status(200).json(response);
+  } catch (e) {
+    console.error("Failed to load vendors", {
+      error: e,
+    });
+    res.status(500).json({ message: "Could not load the vendors" });
+  }
+});
+
+//Returns menu of a specific vendor
 router.get("/:vendorId/menu", async (req, res) => {
   if (
     !/^\d+$/.test(req.params.vendorId) ||
@@ -16,8 +30,7 @@ router.get("/:vendorId/menu", async (req, res) => {
     } catch (e) {
       console.error("Failed to load vendor menu", {
         vendorId: req.params.vendorId,
-        error,
-        e,
+        error: e,
       });
       res.status(500).json({ message: "Could not load the vendor menu" });
     }
