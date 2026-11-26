@@ -1,5 +1,5 @@
 import { getVendorMenu } from "./services/menu.service.js";
-import { listVendors } from "./services/vendor.service.js";
+import { listVendors, listVendor } from "./services/vendor.service.js";
 import { Router } from "express";
 const router = Router();
 
@@ -13,6 +13,33 @@ router.get("/", async (req, res) => {
       error: e,
     });
     res.status(500).json({ message: "Could not load the vendors" });
+  }
+});
+
+//Returns information of specific vendor
+router.get("/:vendorId", async (req, res) => {
+  if (
+    !/^\d+$/.test(req.params.vendorId) ||
+    Number(req.params.vendorId) > 2147483647
+  ) {
+    return res.status(400).json({ message: "Vendor ID must be an integer" });
+  } else {
+    try {
+      const vendor = await listVendor(req.params.vendorId);
+      if (vendor === null) {
+        return res.status(404).json({ message: "Vendor profile is missing" });
+      } else {
+        res.status(200).json(vendor);
+      }
+    } catch (e) {
+      console.error("Failed to load vendor menu", {
+        vendorId: req.params.vendorId,
+        error: e,
+      });
+      res
+        .status(500)
+        .json({ message: "Could not load the vendor information" });
+    }
   }
 });
 
