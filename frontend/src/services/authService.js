@@ -1,5 +1,5 @@
 
-import { supabase } from "../lib/supabaseClient";
+import { supabase } from '../lib/supabase.js'
 
 export async function loginWithEmail(email, password) {
   const { data, error } = await supabase.auth.signInWithPassword({
