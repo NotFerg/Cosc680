@@ -52,14 +52,17 @@ router.get("/:vendorId/menu", async (req, res) => {
     return res.status(400).json({ message: "Vendor ID must be an integer" });
   } else {
     try {
+      const vendor = await listVendor(req.params.vendorId);
+      if (vendor === null) {
+        return res.status(404).json({ message: "Vendor profile is missing" });
+      }
       const items = await getVendorMenu(req.params.vendorId);
-      res.status(200).json(items);
-    } catch (e) {
-      console.error("Failed to load vendor menu", {
-        vendorId: req.params.vendorId,
-        error: e,
-      });
-      res.status(500).json({ message: "Could not load the vendor menu" });
+      return res.status(200).json(items);
+    } catch (error) {
+      console.error("Failed to load vendor menu", { vendorId, error });
+      return res
+        .status(500)
+        .json({ message: "Could not load the vendor menu" });
     }
   }
 });
