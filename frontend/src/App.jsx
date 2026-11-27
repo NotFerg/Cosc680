@@ -1,6 +1,9 @@
 
 import { useState } from 'react'
-import { signInWithEmail } from './services/authService.js'
+import {
+  AuthenticationError,
+  signInWithEmail,
+} from './services/authService.js'
 import { supabase } from './lib/supabase.js'
 import { useAuth } from './auth/AuthProvider.jsx'
 
@@ -30,7 +33,13 @@ export default function App() {
 
       form.reset()
     } catch (error) {
-      setMessage(error.message)
+      const safeError = new AuthenticationError(
+        error instanceof AuthenticationError
+          ? error.code
+          : 'UNEXPECTED_ERROR',
+      )
+
+      setMessage(safeError.message)
     } finally {
       setIsSubmitting(false)
     }
