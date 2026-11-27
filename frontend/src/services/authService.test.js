@@ -1,6 +1,6 @@
 
 import { describe, it, expect, vi } from 'vitest'
-import { signInWithEmail } from './auth.js'
+import { signInWithEmail } from './authService.js'
 
 describe('signInWithEmail', () => {
   it('returns the user identity and session after successful login', async () => {
@@ -116,6 +116,25 @@ describe('signInWithEmail', () => {
       ),
     ).rejects.toThrow(
       'Sign-in could not be completed. Please try again.',
+    )
+  })
+  it('handles network failures without exposing internal error details', async () => {
+    const client = {
+      auth: {
+        signInWithPassword: vi.fn().mockRejectedValue(
+          new Error('Network error'),
+        ),
+      },
+    }
+
+    await expect(
+      signInWithEmail(
+        client,
+        'jasper@example.com',
+        'test-password',
+      ),
+    ).rejects.toThrow(
+      'Login service is temporarily unavailable. Please try again.',
     )
   })
 })

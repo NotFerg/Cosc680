@@ -1,6 +1,6 @@
 
 import { useState } from 'react'
-import { signInWithEmail } from './lib/auth.js'
+import { signInWithEmail } from './services/authService.js'
 import { supabase } from './lib/supabase.js'
 import { useAuth } from './auth/AuthProvider.jsx'
 
