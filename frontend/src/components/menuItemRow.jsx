@@ -5,9 +5,9 @@ const priceFormat = new Intl.NumberFormat("en-NZ", {
 
 export default function MenuItemRow({ item }) {
   return (
-    <li className='list-group-item d-flex align-items-start gap-3 px-0 py-2'>
+    <li className='list-group-item d-flex align-items-start gap-3 py-2'>
       <span
-        className='ratio ratio-1x1 flex-shrink-0 rounded-5 bg-dark'
+        className='ratio ratio-1x1 flex-shrink-0 rounded-3 bg-dark ps-1'
         style={{ width: "3.5rem" }}
         aria-hidden='true'
       />

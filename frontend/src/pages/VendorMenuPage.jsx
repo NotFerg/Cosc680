@@ -1,9 +1,11 @@
-import MenuItemRow from "./menuItemRow";
+import MenuItemRow from "../components/menuItemRow";
 import { fetchVendorMenu } from "../services/menuService";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
+import ErrorPage from "./ErrorPage";
+import FailMenuPage from "./FailMenuPage";
 
-export default function VendorMenu() {
+export default function VendorMenuPage() {
   const { vendorId } = useParams();
   const [items, setItems] = useState([]);
   const [message, setMessage] = useState("Loading Menu...");
@@ -17,10 +19,14 @@ export default function VendorMenu() {
         const menu = await fetchVendorMenu(vendorId);
         if (!ignore) {
           setItems(menu);
+          if (menu.length === 0) {
+            <FailMenuPage />;
+          }
           setMessage(menu.length === 0 ? "No menu items yet." : "");
         }
       } catch {
         if (!ignore) {
+          <ErrorPage />;
           setMessage("Could not load this menu. Please try again.");
         }
       }
@@ -36,7 +42,7 @@ export default function VendorMenu() {
       <h2>Menu</h2>
       {message && <p role='status'>{message}</p>}
       {/*list-group-flush*/}
-      <ul className='list-group '>
+      <ul className='list-group list-group-flush'>
         {items.map((item) => (
           <MenuItemRow key={item.item_no} item={item} />
         ))}
