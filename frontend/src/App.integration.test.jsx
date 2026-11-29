@@ -1,4 +1,4 @@
-
+import { MemoryRouter } from 'react-router';
 // @vitest-environment jsdom
 
 import {
@@ -67,15 +67,17 @@ function AuthStateObserver() {
 
 async function renderLogin() {
   render(
-    <AuthProvider client={supabase}>
-      <App />
-      <AuthStateObserver />
-    </AuthProvider>,
-  )
+    <MemoryRouter initialEntries={['/login']}>
+      <AuthProvider client={supabase}>
+        <App />
+        <AuthStateObserver />
+      </AuthProvider>
+    </MemoryRouter>,
+  );
 
   await screen.findByRole('heading', {
     name: 'Log in to ChowChurch',
-  })
+  });
 }
 
 function submitLogin() {
