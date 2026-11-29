@@ -17,6 +17,7 @@ backend-install:
   script:
     - cd backend
     - npm ci --cache .npm --prefer-offline
+    - npm test
   cache:
     key:
       files:
