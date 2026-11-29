@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from 'vitest'
 import {
   AuthenticationError,
   signInWithEmail,
+  signOut,
 } from './authService.js'
 
 describe('signInWithEmail', () => {
@@ -433,3 +434,97 @@ describe('Supabase SDK error compatibility', () => {
     )
   })
 })
+
+describe('signOut', () => {
+  it('calls Supabase signOut with local scope', async () => {
+    const signOutMock = vi.fn().mockResolvedValue({
+      error: null,
+    });
+
+    const client = {
+      auth: {
+        signOut: signOutMock,
+      },
+    };
+
+    await signOut(client);
+
+    expect(signOutMock).toHaveBeenCalledTimes(1);
+    expect(signOutMock).toHaveBeenCalledWith({
+      scope: 'local',
+    });
+  });
+
+  it('completes successfully when Supabase returns no error', async () => {
+    const client = {
+      auth: {
+        signOut: vi.fn().mockResolvedValue({
+          error: null,
+        }),
+      },
+    };
+
+    await expect(signOut(client)).resolves.toBeUndefined();
+  });
+
+  it('handles returned sign-out errors safely', async () => {
+    const client = {
+      auth: {
+        signOut: vi.fn().mockResolvedValue({
+          error: {
+            status: 503,
+            message: 'Internal service details',
+          },
+        }),
+      },
+    };
+
+    await expect(signOut(client)).rejects.toMatchObject({
+      code: 'SIGN_OUT_FAILED',
+      message: 'Sign-out could not be completed. Please try again.',
+    });
+  });
+
+  it('handles SDK exceptions without exposing internal details', async () => {
+    const client = {
+      auth: {
+        signOut: vi.fn().mockRejectedValue(
+          new Error('Internal network error'),
+        ),
+      },
+    };
+
+    await expect(signOut(client)).rejects.toMatchObject({
+      code: 'SIGN_OUT_FAILED',
+      message: 'Sign-out could not be completed. Please try again.',
+    });
+  });
+
+  it('handles a missing Supabase client safely', async () => {
+    await expect(signOut(null)).rejects.toMatchObject({
+      code: 'SIGN_OUT_FAILED',
+    });
+  });
+
+  it('handles a missing signOut method safely', async () => {
+    const client = {
+      auth: {},
+    };
+
+    await expect(signOut(client)).rejects.toMatchObject({
+      code: 'SIGN_OUT_FAILED',
+    });
+  });
+
+  it('rejects an incomplete SDK response', async () => {
+    const client = {
+      auth: {
+        signOut: vi.fn().mockResolvedValue(undefined),
+      },
+    };
+
+    await expect(signOut(client)).rejects.toMatchObject({
+      code: 'SIGN_OUT_FAILED',
+    });
+  });
+});

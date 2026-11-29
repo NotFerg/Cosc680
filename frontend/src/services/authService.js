@@ -7,6 +7,8 @@ const AUTH_ERROR_MESSAGES = Object.freeze({
     'Login service is temporarily unavailable. Please try again.',
   UNEXPECTED_ERROR:
     'Sign-in could not be completed. Please try again.',
+  SIGN_OUT_FAILED:
+    'Sign-out could not be completed. Please try again.',
 })
 
 export class AuthenticationError extends Error {
@@ -96,5 +98,26 @@ export async function signInWithEmail(client, email, password) {
       email: user.email ?? normalizedEmail,
     },
     session,
+  }
+}
+
+
+export async function signOut(client) {
+  if (typeof client?.auth?.signOut !== 'function') {
+    throw new AuthenticationError('SIGN_OUT_FAILED');
+  }
+
+  let result;
+
+  try {
+    result = await client.auth.signOut({
+      scope: 'local',
+    });
+  } catch {
+    throw new AuthenticationError('SIGN_OUT_FAILED');
+  }
+
+  if (result?.error !== null) {
+    throw new AuthenticationError('SIGN_OUT_FAILED');
   }
 }
