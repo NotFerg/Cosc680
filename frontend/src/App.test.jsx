@@ -1,4 +1,4 @@
-
+import { MemoryRouter } from 'react-router';
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
@@ -83,20 +83,22 @@ function AuthStateObserver() {
 }
 
 async function renderLogin() {
-  const mock = createMockClient()
+  const mock = createMockClient();
 
   render(
-    <AuthProvider client={mock.client}>
-      <App />
-      <AuthStateObserver />
-    </AuthProvider>,
-  )
+    <MemoryRouter initialEntries={['/login']}>
+      <AuthProvider client={mock.client}>
+        <App />
+        <AuthStateObserver />
+      </AuthProvider>
+    </MemoryRouter>,
+  );
 
   await screen.findByRole('heading', {
     name: 'Log in to ChowChurch',
-  })
+  });
 
-  return mock
+  return mock;
 }
 
 function submitLogin() {
