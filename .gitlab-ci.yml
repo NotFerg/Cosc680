@@ -9,6 +9,8 @@ default:
 
 stages:
   - verify
+  - prepare-deploy
+  - deploy
 
 backend-install:
   stage: verify
@@ -29,3 +31,45 @@ frontend-install:
     - npm ci
     - npm run test --if-present
     - npm run build
+
+deploy-team2-staging:
+  stage: deploy
+  resource_group: team2-staging
+  rules:
+    - if: '$VERCEL_DEPLOY_ENABLED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == "staging"'
+  script:
+    - bash scripts/vercel-deploy.sh build staging
+    - bash scripts/vercel-deploy.sh publish staging
+  environment:
+    name: staging
+    url: https://chowchurch-team2-staging.vercel.app
+    deployment_tier: staging
+
+prepare-team2-production:
+  stage: prepare-deploy
+  resource_group: team2-production
+  rules:
+    - if: '$VERCEL_DEPLOY_ENABLED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - bash scripts/vercel-deploy.sh build production
+  artifacts:
+    paths:
+      - .deployments/production/
+    expire_in: 7 days
+
+publish-team2-production:
+  stage: deploy
+  resource_group: team2-production
+  needs:
+    - job: prepare-team2-production
+      artifacts: true
+  rules:
+    - if: '$VERCEL_DEPLOY_ENABLED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+  script:
+    - bash scripts/vercel-deploy.sh publish production
+  environment:
+    name: production
+    url: https://chowchurch-team2-production.vercel.app
+    deployment_tier: production

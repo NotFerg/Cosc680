@@ -1,3 +1,5 @@
 {
-  "framework": "express"
+  "framework": "express",
+  "installCommand": "npm ci",
+  "buildCommand": "npm test"
 }
