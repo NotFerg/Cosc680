@@ -18,14 +18,12 @@ router.get("/", async (req, res) => {
 
 //Returns information of specific vendor
 router.get("/:vendorId", async (req, res) => {
-  if (
-    !/^\d+$/.test(req.params.vendorId) ||
-    Number(req.params.vendorId) > 2147483647
-  ) {
+  const { vendorId } = req.params;
+  if (!/^\d+$/.test(vendorId) || Number(vendorId) > 2147483647) {
     return res.status(400).json({ message: "Vendor ID must be an integer" });
   } else {
     try {
-      const vendor = await listVendor(req.params.vendorId);
+      const vendor = await listVendor(vendorId);
       if (vendor === null) {
         return res.status(404).json({ message: "Vendor profile is missing" });
       } else {
@@ -33,7 +31,7 @@ router.get("/:vendorId", async (req, res) => {
       }
     } catch (e) {
       console.error("Failed to load vendor menu", {
-        vendorId: req.params.vendorId,
+        vendorId: vendorId,
         error: e,
       });
       res
@@ -45,18 +43,16 @@ router.get("/:vendorId", async (req, res) => {
 
 //Returns menu of a specific vendor
 router.get("/:vendorId/menu", async (req, res) => {
-  if (
-    !/^\d+$/.test(req.params.vendorId) ||
-    Number(req.params.vendorId) > 2147483647
-  ) {
+  const { vendorId } = req.params;
+  if (!/^\d+$/.test(vendorId) || Number(vendorId) > 2147483647) {
     return res.status(400).json({ message: "Vendor ID must be an integer" });
   } else {
     try {
-      const vendor = await listVendor(req.params.vendorId);
+      const vendor = await listVendor(vendorId);
       if (vendor === null) {
         return res.status(404).json({ message: "Vendor profile is missing" });
       }
-      const items = await getVendorMenu(req.params.vendorId);
+      const items = await getVendorMenu(vendorId);
       return res.status(200).json(items);
     } catch (error) {
       console.error("Failed to load vendor menu", { vendorId, error });

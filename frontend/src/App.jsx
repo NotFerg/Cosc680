@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router';
 
 import { ProtectedRoute } from './auth/ProtectedRoute.jsx';
+import VendorMenu from './components/vendorMenu.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { AccountPage } from './pages/AccountPage.jsx';
@@ -11,6 +12,7 @@ export default function App() {
       <Route path="/" element={<HomePage />} />
 
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/vendors/:vendorId/menu" element={<VendorMenu />} />
 
       <Route element={<ProtectedRoute />}>
         <Route path="/account" element={<AccountPage />} />
