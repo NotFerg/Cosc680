@@ -56,3 +56,7 @@ For the first live release, also verify login, session refresh and sign-out with
 The first protected staging run reached the deployment job, but Vercel CLI returned HTTP 404 while loading user information with a project-scoped token. The deployment job now uses Vercel project APIs directly and uploads only tracked application files from the pipeline commit. It creates both candidates without assigning domains, verifies that both builds are ready and belong to the current commit, then promotes the API and frontend.
 
 The successful [staging deployment job](https://eng-git.canterbury.ac.nz/cosc680-2026/team-2/-/jobs/1324695) promoted API `dpl_2vLmdyrEGFnEc9eMoqpbNVck5L38` and frontend `dpl_43zi3vbkUMyE84oAHaMu6rs3T8tb`. The stable frontend returned HTTP 200, and the API health check and vendor reads passed.
+
+## First production release
+
+The push pipeline for MR !13 ran verification only because `main` was still unprotected at the time. The branch is now protected. A new merge into `main` runs the production preparation job with the production-scoped project credentials. Check that preparation passes and record both candidate deployment IDs before running the manual publish job. Victor will run the first publish job after checking the candidates. The team should agree on its ongoing approval and release roles before expanding access.
