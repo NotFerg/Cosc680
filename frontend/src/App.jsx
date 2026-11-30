@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 
 import { ProtectedRoute } from "./auth/ProtectedRoute.jsx";
@@ -6,6 +7,10 @@ import { HomePage } from "./pages/HomePage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { AccountPage } from "./pages/AccountPage.jsx";
 
+const StaffOrdersPreview = import.meta.env.DEV
+  ? lazy(() => import("./features/staff-orders/StaffOrdersPreview.jsx"))
+  : null;
+
 export default function App() {
   return (
     <Routes>
@@ -13,6 +18,13 @@ export default function App() {
 
       <Route path='/login' element={<LoginPage />} />
       <Route path='/vendors/:vendorId/menu' element={<VendorMenuPage />} />
+      {StaffOrdersPreview && (
+        <Route path='/preview/staff-orders' element={
+          <Suspense fallback={<p role="status">Loading order queue…</p>}>
+            <StaffOrdersPreview />
+          </Suspense>
+        } />
+      )}
 
       <Route element={<ProtectedRoute />}>
         <Route path='/account' element={<AccountPage />} />
