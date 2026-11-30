@@ -53,6 +53,10 @@ prepare-team2-production:
     - if: '$VERCEL_DEPLOY_ENABLED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   script:
     - bash scripts/vercel-deploy.sh build production
+  environment:
+    name: production
+    action: prepare
+    deployment_tier: production
   artifacts:
     paths:
       - .deployments/production/

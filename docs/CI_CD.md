@@ -33,9 +33,16 @@ For the first live release, also verify login, session refresh and sign-out with
 
 - Vercel uses Node 24 and two projects per environment. The frontend uses `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_API_BASE_URL`. The API uses `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `FRONTEND_ORIGIN`. Configure the **Production** slot of each Vercel project with the matching Team2 database and domains. Staging projects still use staging data in their own Production slots. Check both Supabase references and key pairings before release. Review any password reset or OAuth redirect changes with the Supabase owner.
 - This proposal uses the Team2 Runner already executing repository checks, so it needs no new VM or GitLab repository read token. A Team2 maintainer creates/protects `staging`, checks `main` protection and confirms who may merge and release. Restrict jobs using deployment credentials to trusted protected branches/runners. Review deployment permission in the GitLab plan, and enforce the team's release approval process before enabling the production job.
-- Provide a Vercel token restricted to the approved Team2 deployment scope. In **GitLab → Settings → CI/CD → Variables**, set `VERCEL_TOKEN` as masked, hidden and protected, set `VERCEL_SCOPE` to the verified scope, and set `VERCEL_DEPLOY_ENABLED=true` only after approval. Do not put the private demo token, a broad account token, or any Supabase secret key in GitLab. Keep verbose CI tracing off for credential-bearing jobs.
-- The current Vercel workspace also contains the private demo. Its workspace-wide deployment token is unsuitable for a shared Team2 runner. Keep the GitLab deployment jobs disabled until there is a Team2-only deployment scope or the team adopts a Vercel-hosted receiver with access restricted to this repository and its deployment targets.
+- In Vercel **Account Settings → Tokens → Create Token**, open the `COSC680` scope and choose the exact project. Create four separate tokens as shown below. In **GitLab → Settings → CI/CD → Variables**, save each as **Masked and hidden** and **Protected** with the exact environment scope. `VERCEL_SCOPE` is `cosc-680`. Set `VERCEL_DEPLOY_ENABLED=true` only after credential setup, branch protection and team approval. Keep verbose tracing off for credential-bearing jobs.
+- The workspace also contains the private demo. The token picker supports individual projects within that same workspace, so each Team2 token is scoped to a single project. Avoid the **All Projects** and **Full Account** options. Supabase credentials stay in the Vercel application settings.
 - After merge and setup, push an approved staging commit and verify GitLab records the deployment and Vercel serves that SHA on both staging URLs. Then prepare a production candidate from the accepted SHA and confirm the manual publish gate. The initial CLI deployments prove the apps and environment settings, while those two GitLab runs validate automatic delivery.
+
+| Vercel token project | GitLab variable | Environment scope |
+|---|---|---|
+| `chowchurch-team2-staging-api` | `VERCEL_API_TOKEN` | `staging` |
+| `chowchurch-team2-staging` | `VERCEL_FRONTEND_TOKEN` | `staging` |
+| `chowchurch-team2-production-api` | `VERCEL_API_TOKEN` | `production` |
+| `chowchurch-team2-production` | `VERCEL_FRONTEND_TOKEN` | `production` |
 
 ## Diagnose or roll back
 

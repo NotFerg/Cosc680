@@ -8,14 +8,17 @@ case "$target" in
   *) echo "Unknown environment: $target" >&2; exit 1 ;;
 esac
 
-: "${VERCEL_TOKEN:?Missing Team2 Vercel deployment credential}"
+: "${VERCEL_API_TOKEN:?Missing Vercel token for this environment's API project}"
+: "${VERCEL_FRONTEND_TOKEN:?Missing Vercel token for this environment's frontend project}"
 : "${VERCEL_SCOPE:?Missing Team2 Vercel scope}"
 : "${CI_COMMIT_SHA:?Missing GitLab commit}"
 : "${CI_COMMIT_BRANCH:?Missing GitLab branch}"
 state="$CI_PROJECT_DIR/.deployments/$target"
 
 vercel() {
-  npx --yes vercel@66.6.0 "$@" --scope "$VERCEL_SCOPE" --token "$VERCEL_TOKEN"
+  local token=$1
+  shift
+  npx --yes vercel@66.6.0 "$@" --scope "$VERCEL_SCOPE" --token "$token"
 }
 
 check_latest_commit() {
@@ -28,8 +31,8 @@ check_latest_commit() {
 }
 
 build() {
-  local directory=$1 project=$2 output=$3 deployment
-  deployment=$(cd "$directory" && vercel deploy --prod --skip-domain --yes --json \
+  local directory=$1 project=$2 output=$3 token=$4 deployment
+  deployment=$(cd "$directory" && vercel "$token" deploy --prod --skip-domain --yes --json \
     --project "$project" --meta "sourceCommit=$CI_COMMIT_SHA")
   node --input-type=module -e '
     import { readFileSync } from "node:fs";
@@ -45,8 +48,8 @@ case "$action" in
   build)
     check_latest_commit
     mkdir -p "$state"
-    build backend "chowchurch-team2-$target-api" "$state/api"
-    build frontend "chowchurch-team2-$target" "$state/frontend"
+    build backend "chowchurch-team2-$target-api" "$state/api" "$VERCEL_API_TOKEN"
+    build frontend "chowchurch-team2-$target" "$state/frontend" "$VERCEL_FRONTEND_TOKEN"
     printf '%s\n' "$CI_COMMIT_SHA" > "$state/commit"
     ;;
   publish)
@@ -55,8 +58,8 @@ case "$action" in
     api_id=$(cat "$state/api")
     frontend_id=$(cat "$state/frontend")
     [[ "$api_id" =~ ^dpl_[A-Za-z0-9]+$ && "$frontend_id" =~ ^dpl_[A-Za-z0-9]+$ ]]
-    vercel promote "$api_id" --yes
-    vercel promote "$frontend_id" --yes
+    vercel "$VERCEL_API_TOKEN" promote "$api_id" --yes
+    vercel "$VERCEL_FRONTEND_TOKEN" promote "$frontend_id" --yes
     ;;
   *) echo "Unknown action: $action" >&2; exit 1 ;;
 esac
