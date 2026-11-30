@@ -1,8 +1,4 @@
-import express from "express";
-import menuRouter from "./menu.routes.js";
-
-const app = express();
-app.use("/api/vendors", menuRouter);
+import app from "./app.js";
 
 app.listen(3000, () => {
   console.log("Localhost backend running");
