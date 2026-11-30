@@ -39,8 +39,8 @@ deploy-team2-staging:
   rules:
     - if: '$VERCEL_DEPLOY_ENABLED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == "staging"'
   script:
-    - bash scripts/vercel-deploy.sh build staging
-    - bash scripts/vercel-deploy.sh publish staging
+    - node scripts/vercel-deploy.mjs build staging
+    - node scripts/vercel-deploy.mjs publish staging
   environment:
     name: staging
     url: https://chowchurch-team2-staging.vercel.app
@@ -52,7 +52,7 @@ prepare-team2-production:
   rules:
     - if: '$VERCEL_DEPLOY_ENABLED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   script:
-    - bash scripts/vercel-deploy.sh build production
+    - node scripts/vercel-deploy.mjs build production
   environment:
     name: production
     action: prepare
@@ -73,7 +73,7 @@ publish-team2-production:
       when: manual
       allow_failure: true
   script:
-    - bash scripts/vercel-deploy.sh publish production
+    - node scripts/vercel-deploy.mjs publish production
   environment:
     name: production
     url: https://chowchurch-team2-production.vercel.app
