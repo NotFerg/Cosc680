@@ -50,3 +50,7 @@ For the first live release, also verify login, session refresh and sign-out with
 - API and frontend promotion are sequential. If they get out of sync, compare the two current deployment IDs in Vercel, then restore the last compatible pair. Keep both previous deployment IDs with the release record. Restore database changes with a separate migration/backup plan.
 - To restore a known previous version, use **Vercel → the relevant project → Deployments** and select the prior live deployment. Use **Rollback**, or run `vercel rollback <deployment-id> --scope <approved-scope>` as an authorised maintainer. Verify the API's `/api/health`, the frontend, a direct application route and vendor/menu reads after restoring the pair.
 - For local development, use Node 24, copy each `.env.example` to `.env`, use the approved staging configuration, and start `npm run dev` in both `backend/` and `frontend/`. Vite proxies `/api` to the local Express server on port 3000.
+
+## Staging acceptance run
+
+The initial automated deployment is verified through a documentation-only merge into the protected `staging` branch. In GitLab, inspect the resulting staging push pipeline, then confirm both deployment IDs in Vercel and check the stable frontend and API URLs.
