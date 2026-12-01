@@ -12,6 +12,7 @@ export default function App() {
     <Routes>
       <Route path='/' element={<HomePage />} />
       <Route path='/login' element={<LoginPage />} />
+      <Route path='/signup' element={<LoginPage key="signup" signingUp />} />
       <Route path='/vendors' element={<VendorsPage />} />
       <Route path='/vendors/:vendorId/menu' element={<VendorMenuPage />} />
       <Route element={<ProtectedRoute />}>
