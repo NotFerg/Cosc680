@@ -76,7 +76,9 @@ export function LoginPage({ signingUp = false }) {
       <main>
         <h1>Check your email</h1>
         <p>Follow the confirmation link to finish signing up. If you already have an account, you can log in.</p>
-        <Link to="/login">Log in</Link>
+        <Link to="/login" state={{ returnTo }}>
+          Log in
+        </Link>
       </main>
     );
   }
@@ -126,7 +128,15 @@ export function LoginPage({ signingUp = false }) {
         <p role="status">{message}</p>
       </form>
       <p>
-        {signingUp ? <Link to="/login">Log in</Link> : <Link to="/signup">Create an account</Link>}
+        {signingUp ? (
+          <Link to="/login" state={{ returnTo }}>
+            Log in
+          </Link>
+        ) : (
+          <Link to="/signup" state={{ returnTo }}>
+            Create an account
+          </Link>
+        )}
       </p>
     </main>
   );
