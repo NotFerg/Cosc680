@@ -69,7 +69,7 @@ async function persistOrder({
       p_items: items.map((item) => ({
         item_no: item.itemNo,
         quantity: item.quantity,
-        unit_price_cents: item.unitPriceCents,
+        unit_price_nzd: item.unitPriceNzd,
       })),
     },
   );

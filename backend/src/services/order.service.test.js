@@ -80,7 +80,7 @@ test("persists a valid pickup order", async () => {
       {
         itemNo: 1,
         quantity: 2,
-        unitPriceCents: 850,
+        unitPriceNzd: 8.50,
       },
     ],
   });
@@ -148,8 +148,8 @@ test("uses trusted customer identity and menu prices", async () => {
   );
 
   assert.equal(
-    persistedData.items[0].unitPriceCents,
-    850,
+    persistedData.items[0].unitPriceNzd,
+    8.50,
   );
 
   assert.equal(

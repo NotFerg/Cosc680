@@ -115,11 +115,10 @@ function toPriceCents(priceNzd) {
     );
   }
 
-  const scaledPrice = priceNzd * 100;
-  const cents = Math.round(scaledPrice);
+  const cents = Math.round(priceNzd * 100);
 
   if (
-    Math.abs(scaledPrice - cents) > 0.000001 ||
+    cents / 100 !== priceNzd ||
     cents > MAX_INT32
   ) {
     throw new OrderValidationError(
@@ -157,12 +156,9 @@ export function validateOrderItems(order, menuItems) {
       );
     }
 
-    const unitPriceCents = toPriceCents(
-      menuItem.price_nzd,
-    );
-
-    const subtotalCents =
-      unitPriceCents * item.quantity;
+    const unitPriceNzd = menuItem.price_nzd;
+    // Use integer arithmetic for the total, and keep the quoted unit price in NZD.
+    const subtotalCents = toPriceCents(unitPriceNzd) * item.quantity;
 
     if (
       !Number.isSafeInteger(subtotalCents) ||
@@ -179,7 +175,7 @@ export function validateOrderItems(order, menuItems) {
     validatedItems.push({
       itemNo: item.itemNo,
       quantity: item.quantity,
-      unitPriceCents,
+      unitPriceNzd,
     });
   }
 

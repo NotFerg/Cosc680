@@ -65,12 +65,12 @@ test("validates a valid order and calculates the total", () => {
       {
         itemNo: 1,
         quantity: 2,
-        unitPriceCents: 850,
+        unitPriceNzd: 8.50,
       },
       {
         itemNo: 2,
         quantity: 1,
-        unitPriceCents: 600,
+        unitPriceNzd: 6.00,
       },
     ],
     totalCents: 2300,
@@ -160,8 +160,8 @@ test("ignores client-supplied prices and totals", () => {
     createDatabaseData(),
   );
 
-  assert.equal(result.items[0].unitPriceCents, 850);
-  assert.equal(result.items[1].unitPriceCents, 600);
+  assert.equal(result.items[0].unitPriceNzd, 8.50);
+  assert.equal(result.items[1].unitPriceNzd, 6.00);
   assert.equal(result.totalCents, 2300);
 });
 
