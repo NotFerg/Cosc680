@@ -6,6 +6,8 @@ import VendorMenuPage from "./pages/VendorMenuPage.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { AccountPage } from "./pages/AccountPage.jsx";
+import VendorsPage from "./pages/VendorsPage.jsx";
+import Navbar from "./components/Navbar.jsx";
 
 const StaffOrdersPreview = import.meta.env.DEV
   ? lazy(() => import("./features/staff-orders/StaffOrdersPreview.jsx"))
@@ -13,24 +15,25 @@ const StaffOrdersPreview = import.meta.env.DEV
 
 export default function App() {
   return (
-    <Routes>
-      <Route path='/' element={<HomePage />} />
-
-      <Route path='/login' element={<LoginPage />} />
-      <Route path='/vendors/:vendorId/menu' element={<VendorMenuPage />} />
-      {StaffOrdersPreview && (
+    <>
+      <Navbar />
+      <Routes>
+        <Route path='/' element={<HomePage />} />
+        <Route path='/login' element={<LoginPage />} />
+        <Route path='/vendors' element={<VendorsPage />} />
+        <Route path='/vendors/:vendorId/menu' element={<VendorMenuPage />} />
+           {StaffOrdersPreview && (
         <Route path='/preview/staff-orders' element={
           <Suspense fallback={<p role="status">Loading order queue…</p>}>
             <StaffOrdersPreview />
           </Suspense>
         } />
       )}
-
-      <Route element={<ProtectedRoute />}>
-        <Route path='/account' element={<AccountPage />} />
-      </Route>
-
-      <Route path='*' element={<Navigate to='/' replace />} />
-    </Routes>
+        <Route element={<ProtectedRoute />}>
+          <Route path='/account' element={<AccountPage />} />
+        </Route>
+        <Route path='*' element={<Navigate to='/' replace />} />
+      </Routes>
+    </>
   );
 }
