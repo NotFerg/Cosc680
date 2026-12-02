@@ -20,15 +20,19 @@ export default function App() {
       <Routes>
         <Route path='/' element={<HomePage />} />
         <Route path='/login' element={<LoginPage />} />
+        <Route path='/signup' element={<LoginPage key='signup' signingUp />} />
         <Route path='/vendors' element={<VendorsPage />} />
         <Route path='/vendors/:vendorId/menu' element={<VendorMenuPage />} />
-           {StaffOrdersPreview && (
-        <Route path='/preview/staff-orders' element={
-          <Suspense fallback={<p role="status">Loading order queue…</p>}>
-            <StaffOrdersPreview />
-          </Suspense>
-        } />
-      )}
+        {StaffOrdersPreview && (
+          <Route
+            path='/preview/staff-orders'
+            element={
+              <Suspense fallback={<p role='status'>Loading order queue…</p>}>
+                <StaffOrdersPreview />
+              </Suspense>
+            }
+          />
+        )}
         <Route element={<ProtectedRoute />}>
           <Route path='/account' element={<AccountPage />} />
         </Route>
