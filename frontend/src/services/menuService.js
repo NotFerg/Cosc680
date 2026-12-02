@@ -7,3 +7,12 @@ export async function fetchVendorMenu(vendorId) {
 
   return response.json();
 }
+
+export async function fetchVendors() {
+  const response = await fetch(`/api/vendors`);
+  if (!response.ok) {
+    throw new Error(`Could not load the menu (HTTP ${response.status}).`);
+  }
+
+  return response.json();
+}
