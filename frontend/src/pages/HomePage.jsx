@@ -8,6 +8,9 @@ export function HomePage() {
     <main>
       <h1>ChowChurch</h1>
       <p>Find food trucks and explore their menus.</p>
+      <p>
+        <Link to="/map">View food trucks on a map</Link>
+      </p>
 
       {status === 'unauthenticated' && (
         <Link to="/login">Log in</Link>

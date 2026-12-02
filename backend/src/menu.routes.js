@@ -1,5 +1,5 @@
 import { getVendorMenu } from "./services/menu.service.js";
-import { listVendors, listVendor } from "./services/vendor.service.js";
+import { listVendors, listVendor, listVendorsForMap } from "./services/vendor.service.js";
 import { Router } from "express";
 const router = Router();
 
@@ -13,6 +13,16 @@ router.get("/", async (req, res) => {
       error: e,
     });
     res.status(500).json({ message: "Could not load the vendors" });
+  }
+});
+
+router.get("/map", async (_req, res) => {
+  try {
+    const vendors = await listVendorsForMap();
+    return res.status(200).json(vendors);
+  } catch (error) {
+    console.error("Failed to load vendor map data", { code: error?.code });
+    return res.status(500).json({ message: "Could not load vendor map data" });
   }
 });
 
