@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import RemoteOrderDetails from './RemoteOrderDetails.jsx'
 import './staffOrders.css'
 
 const receivedTime = new Intl.DateTimeFormat('en-NZ', {
@@ -42,21 +43,21 @@ function Status({ status }) {
   return <span className="staff-status" data-status={status}>{status || 'Status unavailable'}</span>
 }
 
-function OrderDetails({ order, onReturn }) {
+function OrderDetails({ order, action }) {
   const items = Array.isArray(order.items) ? order.items.filter(Boolean) : []
   return (
     <>
       <div className="staff-orders-details-title">
         <h3>{orderLabel(order)}</h3>
         <Status status={order.status} />
-        <button type="button" className="staff-orders-jump" onClick={onReturn}>Back to order</button>
+        {action}
       </div>
       {items.length ? (
         <ul className="staff-orders-items">
           {items.map((item, index) => (
             <li key={item.id ?? index}>
               <strong>{item.name || 'Item name unavailable'}</strong>
-              <span>Quantity: {item.quantity ?? 'Unavailable'}</span>
+              <span>Quantity: {String(item.quantity ?? '').trim() || 'Unavailable'}</span>
               <Customizations changes={item.customizations} />
             </li>
           ))}
@@ -69,11 +70,12 @@ function OrderDetails({ order, onReturn }) {
 }
 
 // The caller supplies orders for one truck. The preview uses synthetic data.
-export default function StaffOrders({ orders = [], preview = false }) {
+export default function StaffOrders({ orders = [], preview = false, source, onUpdate, busy, queueError, unconfirmedOrders = [], awaitingOrders, onRefresh, revision = 0, children }) {
   const [selectedId, setSelectedId] = useState(null)
   const [completed, setCompleted] = useState(false)
   const selectedCard = useRef(null)
   const detailsHeading = useRef(null)
+  const scrollArea = useRef(null)
   function changeView(next) {
     if (next === completed) return
     setCompleted(next)
@@ -87,40 +89,65 @@ export default function StaffOrders({ orders = [], preview = false }) {
   const selected = selectedId == null ? null : sorted.find(order => order.id === selectedId)
   return (
     <main className="staff-orders">
-      <header><h1>Incoming pickup orders</h1><p>{preview && 'Preview with sample orders · '}New Zealand time</p></header>
-      <div className="staff-orders-layout">
-        <section aria-labelledby="queue-heading">
-          <h2 id="queue-heading">Order queue</h2>
-          <div className="staff-orders-views" role="group" aria-label="Order list">
-            <button type="button" aria-pressed={!completed} onClick={() => changeView(false)}>Current orders</button>
-            <button type="button" aria-pressed={completed} onClick={() => changeView(true)}>Completed orders</button>
+      <header className="staff-orders-topbar">
+        <h1>Incoming pickup orders</h1>
+        {unconfirmedOrders.length > 0 && <p role="alert">
+          Status update could not be confirmed for {unconfirmedOrders.map(orderLabel).join(', ')}. Refresh to check the latest saved status.
+        </p>}
+      </header>
+      <div className="staff-orders-scroll" ref={scrollArea}>
+        {children}
+        <div className="staff-orders-content">
+          <p>{preview && 'Preview with sample orders · '}New Zealand time</p>
+          <div className="staff-orders-layout">
+            <section aria-labelledby="queue-heading">
+              <div className="staff-orders-heading">
+                <h2 id="queue-heading">Order queue</h2>
+              </div>
+              <div className="staff-orders-views" role="group" aria-label="Order list">
+                <button type="button" aria-pressed={!completed} onClick={() => changeView(false)}>Current orders</button>
+                <button type="button" aria-pressed={completed} onClick={() => changeView(true)}>Completed orders</button>
+              </div>
+              {queueError && <p role="alert">{queueError}</p>}
+              {sorted.length ? (
+                <ul className="staff-orders-queue">
+                  {sorted.map((order, index) => (
+                    <li className={selected === order ? 'is-selected' : undefined} key={order.id ?? `missing-${index}`}>
+                      <button className="staff-orders-select" ref={selected === order ? selectedCard : null} type="button" disabled={order.id == null} aria-pressed={selected?.id === order.id && order.id != null} onClick={() => setSelectedId(order.id)}>
+                        <strong>{orderLabel(order)}</strong>
+                        <Status status={order.status} />
+                        {Number.isFinite(timestamp(order))
+                          ? <time dateTime={order.receivedAt}>{receivedTime.format(timestamp(order))}</time>
+                          : <small>Received time unavailable</small>}
+                      </button>
+                      {selected === order && (
+                        <button className="staff-orders-jump" type="button" onClick={() => {
+                          detailsHeading.current?.focus({ preventScroll: true })
+                          detailsHeading.current?.scrollIntoView?.({ block: 'start' })
+                        }}>View details</button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : awaitingOrders ? (!queueError && <p role="status">Loading orders…</p>) : <p>{completed ? 'No completed orders.' : 'No active orders.'}</p>}
+            </section>
+            <section aria-labelledby="details-heading" aria-live="polite">
+              <div className="staff-orders-heading">
+                <h2 ref={detailsHeading} id="details-heading" tabIndex={-1}>Order details</h2>
+                {selected && <button type="button" className="staff-orders-jump" onClick={returnToOrder}>Back to order</button>}
+              </div>
+              {selected && source ? <RemoteOrderDetails key={selected.id} summary={selected} source={source} revision={revision}
+                busy={busy} onUpdate={onUpdate}>
+                {(details, action) => <OrderDetails order={details} action={action} />}
+              </RemoteOrderDetails> : selected ? <OrderDetails order={selected} /> : <p>{selectedId == null ? 'Select an order to view its details.' : 'The selected order is no longer available.'}</p>}
+            </section>
           </div>
-          {sorted.length ? (
-            <ul className="staff-orders-queue">
-              {sorted.map((order, index) => (
-                <li className={selected === order ? 'is-selected' : undefined} key={order.id ?? `missing-${index}`}>
-                  <button className="staff-orders-select" ref={selected === order ? selectedCard : null} type="button" disabled={order.id == null} aria-pressed={selected?.id === order.id && order.id != null} onClick={() => setSelectedId(order.id)}>
-                    <strong>{orderLabel(order)}</strong>
-                    <Status status={order.status} />
-                    {Number.isFinite(timestamp(order))
-                      ? <time dateTime={order.receivedAt}>{receivedTime.format(timestamp(order))}</time>
-                      : <small>Received time unavailable</small>}
-                  </button>
-                  {selected === order && (
-                    <button className="staff-orders-jump" type="button" onClick={() => {
-                      detailsHeading.current?.focus({ preventScroll: true })
-                      detailsHeading.current?.scrollIntoView?.({ block: 'start' })
-                    }}>View details</button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : <p>{completed ? 'No completed orders.' : 'No active orders.'}</p>}
-        </section>
-        <section aria-labelledby="details-heading" aria-live="polite">
-          <h2 ref={detailsHeading} id="details-heading" tabIndex={-1}>Order details</h2>
-          {selected ? <OrderDetails order={selected} onReturn={returnToOrder} /> : <p>{selectedId == null ? 'Select an order to view its details.' : 'The selected order is no longer available.'}</p>}
-        </section>
+        </div>
+      </div>
+      <div className="staff-orders-bottom-bar">
+        <button type="button" className="staff-orders-action" aria-label="Back to top" title="Back to top"
+          onClick={() => scrollArea.current?.scrollTo({ top: 0, behavior: 'instant' })}>TOP</button>
+        {onRefresh && <button className="staff-orders-action staff-orders-refresh" type="button" aria-label="Refresh" title="Refresh orders" disabled={busy} onClick={onRefresh}>&#x21bb;</button>}
       </div>
     </main>
   )
