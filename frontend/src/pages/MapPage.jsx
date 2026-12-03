@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { FoodTruckMap } from "../components/FoodTruckMap.jsx";
 import { FoodTruckMarkers } from "../components/FoodTruckMarkers.jsx";
+import { foodTruckStatusLegend } from "../components/foodTruckStatuses.js";
 import { fetchVendorMap } from "../services/vendorMapService.js";
 
 export default function MapPage() {
@@ -34,6 +35,16 @@ export default function MapPage() {
       <FoodTruckMap>
         <FoodTruckMarkers vendors={request.vendors} />
       </FoodTruckMap>
+      {request.vendors.length > 0 && (
+        <ul aria-label="Food truck status legend" role="list" className="list-unstyled d-flex flex-wrap gap-2 mt-2 mb-0 small">
+          {foodTruckStatusLegend.map(({ label, variant, symbol }) => (
+            <li key={variant} className={`food-truck-status-${variant} d-flex align-items-center gap-1`}>
+              <span className="food-truck-status-symbol" aria-hidden="true">{symbol}</span>
+              {label}
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="small mt-2">
         <a href={`${import.meta.env.BASE_URL}map-dependency-licenses.txt`}>
           Map software licenses

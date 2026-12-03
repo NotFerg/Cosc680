@@ -7,7 +7,7 @@ import App from "../App.jsx";
 import { AuthProvider } from "../auth/AuthProvider.jsx";
 
 vi.mock("leaflet", () => ({
-  icon: () => ({}),
+  divIcon: () => ({}),
 }));
 
 vi.mock("react-leaflet", () => ({
@@ -23,7 +23,7 @@ vi.mock("react-leaflet", () => ({
     </div>
   ),
   TileLayer: ({ url, attribution }) => <span data-testid="tile-layer" data-url={url}>{attribution}</span>,
-  Marker: ({ alt, position }) => <img alt={alt} data-position={position.join(",")} />,
+  Marker: ({ title, position }) => <img alt={title} data-position={position.join(",")} />,
   Popup: ({ children }) => children,
 }));
 
@@ -85,6 +85,7 @@ describe("the public food truck map", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/vendors/map", { signal: expect.any(AbortSignal) });
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(screen.queryAllByRole("img")).toHaveLength(0);
+    expect(screen.queryByRole("list", { name: "Food truck status legend" })).toBeNull();
   });
 
   it("renders the named markers at the saved coordinates even when status is missing or closed", async () => {

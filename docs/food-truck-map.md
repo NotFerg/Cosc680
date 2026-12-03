@@ -2,7 +2,9 @@
 
 The public `/map` route opens centred on Christchurch. It uses a responsive Leaflet map with keyboard and zoom controls and visible OpenStreetMap attribution. Visitors can open it without signing in or granting location permission.
 
-The map page loads separately from the main frontend bundle. It requests vendor locations through the existing Express API. Each marker uses the vendor ID, name and saved coordinates. Search, geolocation, popup navigation and detailed status presentation belong to later tasks.
+The map page loads separately from the main frontend bundle. It requests vendor locations through the existing Express API. Each marker uses the vendor ID, name and saved coordinates. The marker popup shows the vendor name, operating status and a **View Menu** link. Visitors can open the matching menu without signing in, regardless of operating status.
+
+The map uses a shared set of colours, symbols and labels for **Open** (✓), **Closed** (×), **Sold Out** (−) and **Status unavailable** (?). The legend repeats the marker symbols with text labels. Each marker's accessible name includes the vendor name and status, and the popup displays the status in text. A null, missing or unrecognised status uses **Status unavailable**. The existing coordinates and public API contract still apply.
 
 ## Staging database access
 
@@ -38,7 +40,8 @@ Coordinates are finite numbers within the latitude and longitude ranges. Rows wi
 | Set Up Map Component | Frontend fixtures cover public routing, Christchurch settings, attribution configuration and no location request. Desktop and real iPhone browser testing confirmed rendering and that the mobile layout fits the screen. |
 | Implement Vendor Location Data Retrieval | Backend fixtures cover the published filter, coordinate validation, missing status and safe errors. Anonymous staging REST reads and the embedded query returned HTTP `200`. The local Express endpoint and Vite proxy returned the same two real vendor locations and statuses. Existing Vendor List, Details and Menu requests returned `200`. |
 | Display Food Truck Markers | Frontend fixtures cover marker names, coordinate order, missing status and a usable base map on failure. Desktop and iPhone testing confirmed both real staging vendor markers were visible. |
-| Regression and build | `npm --prefix frontend test` passed 117 tests. `npm --prefix backend test` passed 5 tests. `npm --prefix frontend run build` passed. The frontend runtime dependency audit reported zero vulnerabilities. |
+| Display Vendor Operating Status | Frontend integration fixtures cover the three supported statuses, null, missing and unrecognised status, the legend, marker accessible names, popup labels and anonymous menu navigation. The task owner confirmed that all 10 manual acceptance checks passed on desktop and mobile using the local fixture preview. |
+| Regression and build | For Display Vendor Operating Status, `npm --prefix frontend test` passed 125 tests, `npm --prefix backend test` passed 5 tests, and `npm --prefix frontend run build` passed. The initial map implementation's frontend runtime dependency audit reported zero vulnerabilities. |
 
 ## Checks still open
 

@@ -9,3 +9,51 @@
   outline: 2px solid #0a58ca;
   outline-offset: 2px;
 }
+
+.food-truck-status-open {
+  --food-truck-status-color: #146c43;
+}
+
+.food-truck-status-closed {
+  --food-truck-status-color: #842029;
+}
+
+.food-truck-status-sold-out {
+  --food-truck-status-color: #664d03;
+}
+
+.food-truck-status-unavailable {
+  --food-truck-status-color: #495057;
+}
+
+.food-truck-status-symbol {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background-color: var(--food-truck-status-color);
+  color: #fff;
+  font: 700 1rem/1 system-ui, sans-serif;
+}
+
+.food-truck-marker .food-truck-status-symbol {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  z-index: 1;
+  width: 25px;
+  height: 25px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--food-truck-status-color);
+}
+
+.food-truck-marker::after {
+  position: absolute;
+  bottom: 0;
+  left: 5px;
+  border-top: 13px solid var(--food-truck-status-color);
+  border-right: 7.5px solid transparent;
+  border-left: 7.5px solid transparent;
+  content: "";
+}
