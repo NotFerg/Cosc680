@@ -113,7 +113,7 @@ it("shows distinct marker and legend symbols with text for vendors in different 
     "✓Open", "×Closed", "−Sold Out", "?Status unavailable",
   ]);
   for (const { name, statusLabel, statusSymbol, statusClass } of vendors) {
-    const marker = screen.getByRole("button", { name: `${name}, ${statusLabel}` });
+    const marker = await screen.findByRole("button", { name: `${name}, ${statusLabel}` });
     expect(marker.classList.contains(`food-truck-status-${statusClass}`)).toBe(true);
     expect(within(marker).getByText(statusSymbol).getAttribute("aria-hidden")).toBe("true");
   }
