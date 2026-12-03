@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 
 import {
   AuthenticationError,
@@ -11,6 +11,10 @@ import { useAuth } from '../auth/AuthProvider.jsx';
 
 export function LoginPage() {
   const { status } = useAuth();
+  const location = useLocation();
+  const requestedPath = location.state?.returnTo;
+  const isOrderPath = typeof requestedPath === 'string' &&
+    /^\/orders\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestedPath);
 
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -57,7 +61,7 @@ export function LoginPage() {
   }
 
   if (status === 'authenticated') {
-    return <Navigate to="/account" replace />;
+    return <Navigate to={isOrderPath ? requestedPath : "/account"} replace />;
   }
 
   return (
