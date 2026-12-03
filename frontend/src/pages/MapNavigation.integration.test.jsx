@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { Map as LeafletMap } from "leaflet";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import App from "../App.jsx";
@@ -72,7 +73,7 @@ function CurrentPath() {
   return <div data-testid="current-path">{useLocation().pathname}</div>;
 }
 
-function renderMap() {
+function renderMap(firstResponse) {
   vi.stubEnv("VITE_API_BASE_URL", "");
   const fetchMock = vi.fn(async (url) => {
     if (url === "/api/vendors/map") {
@@ -83,6 +84,7 @@ function renderMap() {
       ? Response.json([{ item_no: 1, name: vendor.menuItem, price_nzd: 12 }])
       : new Response(null, { status: 404 });
   });
+  if (firstResponse) fetchMock.mockResolvedValueOnce(firstResponse);
   vi.stubGlobal("fetch", fetchMock);
 
   render(
@@ -98,6 +100,7 @@ function renderMap() {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -148,4 +151,23 @@ it("opens the Leaflet popup with Enter on a focused marker", async () => {
   fireEvent.keyPress(marker, { key: "Enter", charCode: 13, keyCode: 13 });
 
   expect(screen.getByRole("link", { name: "View Menu" }).getAttribute("href")).toBe("/vendors/101/menu");
+});
+
+it("preserves the Leaflet instance, centre, zoom and controls when retrying vendor data", async () => {
+  const setView = vi.spyOn(LeafletMap.prototype, "setView");
+  renderMap(new Response(null, { status: 503 }));
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  const map = setView.mock.contexts[0];
+  const container = map.getContainer();
+  const zoomControl = screen.getByRole("button", { name: "Zoom in" });
+  const centre = [-43.54, 172.62];
+  act(() => map.setView(centre, 14, { animate: false }));
+
+  fireEvent.click(retry);
+  expect(await screen.findByRole("button", { name: "Central Truck, Open" })).toBeTruthy();
+  expect(map.getContainer()).toBe(container);
+  expect(document.body.contains(container)).toBe(true);
+  expect(screen.getByRole("button", { name: "Zoom in" })).toBe(zoomControl);
+  expect(map.getCenter().equals(centre)).toBe(true);
+  expect(map.getZoom()).toBe(14);
 });

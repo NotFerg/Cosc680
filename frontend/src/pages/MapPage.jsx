@@ -1,41 +1,75 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FoodTruckMap } from "../components/FoodTruckMap.jsx";
 import { FoodTruckMarkers } from "../components/FoodTruckMarkers.jsx";
 import { foodTruckStatusLegend } from "../components/foodTruckStatuses.js";
 import { fetchVendorMap } from "../services/vendorMapService.js";
 
+const requestTimeoutMs = 10_000;
+const requestMessages = {
+  loading: "Loading food trucks…",
+  empty: "No food truck locations are available right now.",
+  error: "Could not load food truck locations.",
+};
+
 export default function MapPage() {
-  const [request, setRequest] = useState({ status: "loading", vendors: [] });
+  const [{ attempt, status, vendors }, setRequest] = useState({ attempt: 0, status: "loading", vendors: [] });
+  const feedback = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
+    const timeout = setTimeout(() => {
+      controller.abort();
+      setRequest({ attempt, status: "error", vendors: [] });
+    }, requestTimeoutMs);
 
     async function loadVendors() {
       try {
         const vendors = await fetchVendorMap({ signal: controller.signal });
         if (!controller.signal.aborted) {
-          setRequest({ status: "success", vendors });
+          setRequest({ attempt, status: vendors.length > 0 ? "success" : "empty", vendors });
         }
       } catch {
         if (!controller.signal.aborted) {
-          setRequest({ status: "error", vendors: [] });
+          setRequest({ attempt, status: "error", vendors: [] });
         }
+      } finally {
+        clearTimeout(timeout);
       }
     }
 
     loadVendors();
-    return () => controller.abort();
-  }, []);
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [attempt]);
+
+  function retry() {
+    // Keep focus on feedback when the retry button is removed during loading.
+    feedback.current.focus();
+    setRequest((current) => current.status === "error"
+      ? { attempt: current.attempt + 1, status: "loading", vendors: [] }
+      : current);
+  }
 
   return (
     <main className="container py-3">
       <h1>Map</h1>
-      {request.status === "loading" && <p role="status">Loading food trucks…</p>}
-      {request.status === "error" && <p role="status">Could not load food truck locations.</p>}
+      <div ref={feedback} role="status" tabIndex={-1}>
+        {requestMessages[status] && <p>{requestMessages[status]}</p>}
+        {status === "success" && attempt > 0 && (
+          <span className="visually-hidden">Food truck locations loaded.</span>
+        )}
+      </div>
+      {status === "error" && (
+        <button type="button" className="btn btn-outline-primary mb-3" onClick={retry}>
+          Try again
+        </button>
+      )}
       <FoodTruckMap>
-        <FoodTruckMarkers vendors={request.vendors} />
+        <FoodTruckMarkers vendors={vendors} />
       </FoodTruckMap>
-      {request.vendors.length > 0 && (
+      {vendors.length > 0 && (
         <ul aria-label="Food truck status legend" role="list" className="list-unstyled d-flex flex-wrap gap-2 mt-2 mb-0 small">
           {foodTruckStatusLegend.map(({ label, variant, symbol }) => (
             <li key={variant} className={`food-truck-status-${variant} d-flex align-items-center gap-1`}>
