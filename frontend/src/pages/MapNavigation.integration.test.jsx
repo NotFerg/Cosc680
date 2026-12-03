@@ -11,13 +11,60 @@ const vendors = [
     id: 101,
     name: "Central Truck",
     location: { latitude: -43.53, longitude: 172.61, label: "Harbour site" },
+    status: "open",
+    statusLabel: "Open",
+    statusSymbol: "✓",
+    statusClass: "open",
     menuItem: "Central taco",
   },
   {
     id: 102,
     name: "Harbour Truck",
     location: { latitude: -43.6, longitude: 172.72, label: "Central site" },
+    status: "closed",
+    statusLabel: "Closed",
+    statusSymbol: "×",
+    statusClass: "closed",
     menuItem: "Harbour burger",
+  },
+  {
+    id: 103,
+    name: "Park Truck",
+    location: { latitude: -43.54, longitude: 172.62 },
+    status: "sold_out",
+    statusLabel: "Sold Out",
+    statusSymbol: "−",
+    statusClass: "sold-out",
+    menuItem: "Park dumplings",
+  },
+  {
+    id: 104,
+    name: "Square Truck",
+    location: { latitude: -43.55, longitude: 172.63 },
+    status: null,
+    statusLabel: "Status unavailable",
+    statusSymbol: "?",
+    statusClass: "unavailable",
+    menuItem: "Square pizza",
+  },
+  {
+    id: 105,
+    name: "Riverside Truck",
+    location: { latitude: -43.56, longitude: 172.64 },
+    statusLabel: "Status unavailable",
+    statusSymbol: "?",
+    statusClass: "unavailable",
+    menuItem: "Riverside noodles",
+  },
+  {
+    id: 106,
+    name: "Market Truck",
+    location: { latitude: -43.57, longitude: 172.65 },
+    status: "constructor",
+    statusLabel: "Status unavailable",
+    statusSymbol: "?",
+    statusClass: "unavailable",
+    menuItem: "Market wrap",
   },
 ];
 
@@ -29,7 +76,7 @@ function renderMap() {
   vi.stubEnv("VITE_API_BASE_URL", "");
   const fetchMock = vi.fn(async (url) => {
     if (url === "/api/vendors/map") {
-      return Response.json(vendors.map(({ id, name, location }) => ({ id, name, location })));
+      return Response.json(vendors.map(({ id, name, location, status }) => ({ id, name, location, status })));
     }
     const vendor = vendors.find(({ id }) => url === `/api/vendors/${id}/menu`);
     return vendor
@@ -55,29 +102,47 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it.each(vendors)("opens the matching public menu from the $name marker", async ({ id, name, menuItem }) => {
-  const fetchMock = renderMap();
-  const marker = await screen.findByRole("button", { name });
-  expect(screen.queryByRole("link", { name: "View Menu" })).toBeNull();
-  fireEvent.click(marker);
-
-  const map = screen.getByRole("region", { name: "Food truck map" });
-  expect(within(map).getByText(name)).toBeTruthy();
-  const link = within(map).getByRole("link", { name: "View Menu" });
-  expect(link.getAttribute("href")).toBe(`/vendors/${id}/menu`);
-  fireEvent.click(link);
-
-  expect(await screen.findByRole("heading", { name: menuItem })).toBeTruthy();
-  expect(screen.getByTestId("current-path").textContent).toBe(`/vendors/${id}/menu`);
-  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-    "/api/vendors/map",
-    `/api/vendors/${id}/menu`,
+it("shows distinct marker and legend symbols with text for vendors in different states", async () => {
+  renderMap();
+  const legend = await screen.findByRole("list", { name: "Food truck status legend" });
+  const legendItems = within(legend).getAllByRole("listitem");
+  expect(legendItems.map(item => item.textContent.trim())).toEqual([
+    "✓Open", "×Closed", "−Sold Out", "?Status unavailable",
   ]);
+  for (const { name, statusLabel, statusSymbol, statusClass } of vendors) {
+    const marker = screen.getByRole("button", { name: `${name}, ${statusLabel}` });
+    expect(marker.classList.contains(`food-truck-status-${statusClass}`)).toBe(true);
+    expect(within(marker).getByText(statusSymbol).getAttribute("aria-hidden")).toBe("true");
+  }
 });
+
+it.each(vendors)(
+  "shows $statusLabel for $name and opens the matching public menu",
+  async ({ id, name, statusLabel, menuItem }) => {
+    const fetchMock = renderMap();
+    const marker = await screen.findByRole("button", { name: `${name}, ${statusLabel}` });
+    expect(screen.queryByRole("link", { name: "View Menu" })).toBeNull();
+    fireEvent.click(marker);
+
+    const map = screen.getByRole("region", { name: "Food truck map" });
+    expect(within(map).getByText(name)).toBeTruthy();
+    expect(within(map).getByText(statusLabel)).toBeTruthy();
+    const link = within(map).getByRole("link", { name: "View Menu" });
+    expect(link.getAttribute("href")).toBe(`/vendors/${id}/menu`);
+    fireEvent.click(link);
+
+    expect(await screen.findByRole("heading", { name: menuItem })).toBeTruthy();
+    expect(screen.getByTestId("current-path").textContent).toBe(`/vendors/${id}/menu`);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/vendors/map",
+      `/api/vendors/${id}/menu`,
+    ]);
+  },
+);
 
 it("opens the Leaflet popup with Enter on a focused marker", async () => {
   renderMap();
-  const marker = await screen.findByRole("button", { name: "Central Truck" });
+  const marker = await screen.findByRole("button", { name: "Central Truck, Open" });
   marker.focus();
   expect(document.activeElement).toBe(marker);
   fireEvent.keyPress(marker, { key: "Enter", charCode: 13, keyCode: 13 });
