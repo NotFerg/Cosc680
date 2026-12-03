@@ -10,11 +10,11 @@ import StaffOrders from './StaffOrders.jsx'
 afterEach(cleanup)
 
 const later = {
-  id: 'later', reference: 'B', status: 'Pending', receivedAt: '2026-12-01T11:00:00+13:00',
+  id: 'later', reference: 'B', status: 'received', receivedAt: '2026-12-01T11:00:00+13:00',
   items: [], currency: 'NZD',
 }
 const earlier = {
-  id: 'earlier', reference: 'A', status: 'Preparing', receivedAt: '2026-12-01T10:00:00+13:00',
+  id: 'earlier', reference: 'A', status: 'preparing', receivedAt: '2026-12-01T10:00:00+13:00',
   items: [{ id: 'soup', name: 'Soup', quantity: 2 }], totalCents: 0, currency: 'NZD',
 }
 
@@ -68,7 +68,7 @@ it('shows completed orders separately and clears details when switching queues',
 })
 
 it('reads the saved queue, removes collected orders and keeps the remaining orders sorted', async () => {
-  const collected = { ...earlier, status: 'Completed' }
+  const collected = { ...earlier, status: 'collected' }
   const incoming = { ...later, id: 'new', reference: 'C', receivedAt: '2026-12-01T11:05:00+13:00' }
   const source = { list: vi.fn().mockResolvedValue([incoming, collected, later]), updateStatus: vi.fn() }
   render(<StaffOrderWorkspace source={source} initialOrders={[earlier, later]} />)
@@ -97,7 +97,7 @@ it('recovers from a failed initial read and retains the queue on a failed refres
 it('retries detail retrieval and keeps the last confirmed status after a rejected update', async () => {
   const source = {
     details: vi.fn().mockRejectedValueOnce(Error()).mockResolvedValue(later),
-    nextStatus: () => 'Preparing',
+    nextStatus: () => 'preparing',
     updateStatus: vi.fn().mockRejectedValue(Error()),
   }
   render(<StaffOrderWorkspace source={source} initialOrders={[later]} />)
@@ -106,7 +106,7 @@ it('retries detail retrieval and keeps the last confirmed status after a rejecte
   fireEvent.click(screen.getByRole('button', { name: 'Retry details' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Preparing' }))
   await screen.findByText(/update could not be confirmed/i)
-  expect(within(screen.getByRole('region', { name: 'Order details' })).getByText('Pending')).toBeTruthy()
+  expect(within(screen.getByRole('region', { name: 'Order details' })).getByText('Received')).toBeTruthy()
 })
 
 it('shows a failed update for its original order after switching orders, until refresh succeeds', async () => {
@@ -115,7 +115,7 @@ it('shows a failed update for its original order after switching orders, until r
   const source = {
     list: vi.fn().mockRejectedValueOnce(Error()).mockResolvedValue(orders),
     details: async id => orders.find(order => order.id === id),
-    nextStatus: () => 'Ready for Pickup',
+    nextStatus: () => 'ready_for_pickup',
     updateStatus: () => new Promise((_, reject) => { rejectUpdate = reject }),
   }
   render(<StaffOrderWorkspace source={source} initialOrders={orders} />)
@@ -207,7 +207,7 @@ it('lets staff replay preview failures and recover using the regular controls', 
   await screen.findByText(/update could not be confirmed/i)
   click('Refresh')
   await screen.findByRole('button', { name: /Order 110/ })
-  expect(await within(screen.getByRole('region', { name: 'Order details' })).findByText('Pending')).toBeTruthy()
+  expect(await within(screen.getByRole('region', { name: 'Order details' })).findByText('Received')).toBeTruthy()
   choose('conflict')
   click(/Order 102/)
   fireEvent.click(await screen.findByRole('button', { name: 'Ready for Pickup' }))
@@ -216,4 +216,25 @@ it('lets staff replay preview failures and recover using the regular controls', 
   await screen.findByRole('button', { name: /Order 110/ })
   click('Completed orders')
   expect(screen.getByRole('button', { name: /Order 102/ })).toBeTruthy()
+})
+
+it('keeps Order 101 active through pickup readiness and archives it only after collection', async () => {
+  render(<StaffOrdersPreview />)
+  const order = () => screen.getByRole('button', { name: /Order 101/ })
+  const details = () => within(screen.getByRole('region', { name: 'Order details' }))
+  fireEvent.click(order())
+  for (const [current, next] of [
+    ['Received', 'Preparing'],
+    ['Preparing', 'Ready for Pickup'],
+    ['Ready for Pickup', 'Collected'],
+  ]) {
+    await within(order()).findByText(current)
+    await details().findByText(current)
+    fireEvent.click(await details().findByRole('button', { name: next }))
+  }
+  await vi.waitFor(() => expect(screen.queryByRole('button', { name: /Order 101/ })).toBeNull())
+  fireEvent.click(screen.getByRole('button', { name: 'Completed orders' }))
+  fireEvent.click(order())
+  await details().findByText('Collected')
+  expect(details().queryByRole('button', { name: /^(Preparing|Ready for Pickup|Collected)$/ })).toBeNull()
 })

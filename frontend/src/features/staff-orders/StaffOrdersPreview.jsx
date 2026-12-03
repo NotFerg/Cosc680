@@ -1,3 +1,4 @@
+import { nextStatus } from './orderStatus.js'
 import { useState } from 'react'
 import StaffOrders from './StaffOrders.jsx'
 import StaffOrderWorkspace from './StaffOrderWorkspace.jsx'
@@ -20,10 +21,9 @@ function createPreviewSource(scenario) {
     }
   }
   // Simulate changes already saved elsewhere while the initial queue was open.
-  const latest = mockOrders.map(order => order.reference === '102' ? { ...order, status: 'Completed' } : order)
+  const latest = mockOrders.map(order => order.reference === '102' ? { ...order, status: 'collected' } : order)
   latest.push({ ...mockOrders[0], id: 'mock-order-110', reference: '110', receivedAt: '2026-11-25T12:30:00+13:00' })
   let snapshot = mockOrders.slice()
-  const stages = ['Pending', 'Preparing', 'Ready for Pickup', 'Completed']
   return {
     list: async () => {
       failOnce('refresh')
@@ -36,11 +36,11 @@ function createPreviewSource(scenario) {
       }
       return snapshot.find(order => order.id === id)
     },
-    nextStatus: status => stages.includes(status) && stages[stages.indexOf(status) + 1],
+    nextStatus,
     async updateStatus(id, status) {
       if (id === 'mock-order-101') failOnce('update')
       const index = latest.findIndex(order => order.id === id)
-      if (index < 0 || this.nextStatus(latest[index].status) !== status) throw new Error('Order changed')
+      if (index < 0 || !status || nextStatus(latest[index].status) !== status) throw new Error('Order changed')
       latest[index] = { ...latest[index], status }
       snapshot = snapshot.map(order => order.id === id ? latest[index] : order)
       return latest[index]

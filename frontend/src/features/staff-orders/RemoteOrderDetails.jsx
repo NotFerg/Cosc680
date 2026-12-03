@@ -1,3 +1,4 @@
+import { statusLabel } from './orderStatus.js'
 import { useEffect, useState } from 'react'
 
 export default function RemoteOrderDetails({ summary, source, revision, busy, onUpdate, children }) {
@@ -26,7 +27,7 @@ export default function RemoteOrderDetails({ summary, source, revision, busy, on
   return <>
     {error && <p role="alert">{error}</p>}
     {details ? children(details, next && (
-      <button className="staff-orders-next" type="button" disabled={busy} onClick={() => onUpdate(summary, next)}>{next}</button>
+      <button className="staff-orders-next" type="button" disabled={busy} onClick={() => onUpdate(summary, next)}>{statusLabel(next)}</button>
     )) : error ? <button className="staff-orders-action" type="button" disabled={busy} onClick={() => setAttempt(value => value + 1)}>Retry details</button>
       : <p role="status">Loading order details…</p>}
   </>

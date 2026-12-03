@@ -1,14 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import StaffOrders from './StaffOrders.jsx'
 
 // Mount one workspace per truck. The caller provides its scoped data source.
-export default function StaffOrderWorkspace({ source, initialOrders, preview = false, children }) {
+export default function StaffOrderWorkspace({ source, initialOrders, preview = false, list, onListChange, children }) {
   const [orders, setOrders] = useState(initialOrders)
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const pendingWrite = useRef(null)
   const [error, setError] = useState('')
   const [unconfirmedOrders, setUnconfirmedOrders] = useState([])
   const [attempt, setAttempt] = useState(0)
+
+  function handleAccessError(cause) {
+    if (cause?.status !== 401 && cause?.status !== 403) return false
+    setOrders(undefined)
+    setUnconfirmedOrders([])
+    setError(cause.status === 401 ? 'Sign in again to access these orders.' : 'You do not have access to this vendor’s orders.')
+    return true
+  }
 
   useEffect(() => {
     if (attempt === 0 && initialOrders !== undefined) return
@@ -17,14 +27,20 @@ export default function StaffOrderWorkspace({ source, initialOrders, preview = f
       setBusy(true)
       setError('')
       try {
+        // A renewed session may trigger a read while a status update is still in flight.
+        if (pendingWrite.current) await pendingWrite.current.catch(() => {})
+        if (!active) return
         const latest = await source.list()
         if (!Array.isArray(latest)) throw new Error('Invalid order list')
         if (active) {
           setOrders(latest)
           setUnconfirmedOrders([])
         }
-      } catch {
-        if (active) setError('Could not load the latest orders. Refresh to try again.')
+      } catch (cause) {
+        if (!active) return
+        if (!handleAccessError(cause)) {
+          setError('Could not load the latest orders. Refresh to try again.')
+        }
       } finally {
         if (active) {
           if (attempt > 0) setRevision(value => value + 1)
@@ -37,20 +53,25 @@ export default function StaffOrderWorkspace({ source, initialOrders, preview = f
   }, [attempt, initialOrders, source])
 
   async function updateStatus(order, next) {
-    setBusy(true)
+    if (pendingWrite.current) return
+    setSaving(true)
     try {
-      const saved = await source.updateStatus(order.id, next)
+      pendingWrite.current = Promise.resolve(source.updateStatus(order.id, next))
+      const saved = await pendingWrite.current
       if (saved?.id !== order.id || saved.status !== next) throw new Error('Update unconfirmed')
-      setOrders(previous => previous.map(entry => entry.id === order.id ? saved : entry))
+      setOrders(previous => previous?.map(entry => entry.id === order.id ? { ...entry, ...saved } : entry))
       setUnconfirmedOrders(previous => previous.filter(entry => entry.id !== order.id))
-    } catch {
-      setUnconfirmedOrders(previous => previous.some(entry => entry.id === order.id) ? previous : [...previous, order])
+    } catch (cause) {
+      if (!handleAccessError(cause)) {
+        setUnconfirmedOrders(previous => previous.some(entry => entry.id === order.id) ? previous : [...previous, order])
+      }
     } finally {
-      setBusy(false)
+      pendingWrite.current = null
+      setSaving(false)
     }
   }
 
-  return <StaffOrders orders={orders} preview={preview} source={source} revision={revision}
-    onUpdate={updateStatus} busy={busy} queueError={error} unconfirmedOrders={unconfirmedOrders}
+  return <StaffOrders orders={orders} preview={preview} list={list} onListChange={onListChange} source={source} revision={revision}
+    onUpdate={updateStatus} busy={busy || saving} saving={saving} queueError={error} unconfirmedOrders={unconfirmedOrders}
     awaitingOrders={orders === undefined} onRefresh={() => setAttempt(value => value + 1)}>{children}</StaffOrders>
 }

@@ -4,7 +4,7 @@
 export const mockOrders = [
   {
     id: 'mock-order-101', reference: '101', truckId: 'mock-truck-1',
-    status: 'Pending', receivedAt: '2026-11-25T12:01:00+13:00', currency: 'NZD',
+    status: 'received', receivedAt: '2026-11-25T12:01:00+13:00', currency: 'NZD',
     items: [
       {
         id: '101-item-1', name: 'Chicken burger', quantity: 1,
@@ -16,7 +16,7 @@ export const mockOrders = [
   },
   {
     id: 'mock-order-102', reference: '102', truckId: 'mock-truck-1',
-    status: 'Preparing', receivedAt: '2026-11-25T12:03:00+13:00', currency: 'NZD',
+    status: 'preparing', receivedAt: '2026-11-25T12:03:00+13:00', currency: 'NZD',
     items: [
       {
         id: '102-item-1', name: 'Chicken burger', quantity: 2,
@@ -40,7 +40,7 @@ export const mockOrders = [
   },
   {
     id: 'mock-order-103', reference: '103', truckId: 'mock-truck-1',
-    status: 'Pending', receivedAt: '2026-11-25T12:05:00+13:00', currency: 'NZD',
+    status: 'received', receivedAt: '2026-11-25T12:05:00+13:00', currency: 'NZD',
     items: [
       {
         id: '103-item-1', name: 'Chicken burger', quantity: 1,
@@ -61,7 +61,7 @@ export const mockOrders = [
   },
   {
     id: 'mock-order-104', reference: '104', truckId: 'mock-truck-1',
-    status: 'Pending', receivedAt: '2026-11-25T12:07:00+13:00', currency: 'NZD',
+    status: 'received', receivedAt: '2026-11-25T12:07:00+13:00', currency: 'NZD',
     items: [
       {
         id: '104-item-1', name: 'Fries', quantity: 2,
@@ -76,7 +76,7 @@ export const mockOrders = [
   },
   {
     id: 'mock-order-105', reference: '105', truckId: 'mock-truck-1',
-    status: 'Preparing', receivedAt: '2026-11-25T12:07:00+13:00', currency: 'NZD',
+    status: 'preparing', receivedAt: '2026-11-25T12:07:00+13:00', currency: 'NZD',
     items: [
       {
         id: '105-item-1', name: 'Lemonade', quantity: 3,
@@ -88,7 +88,7 @@ export const mockOrders = [
   },
   {
     id: 'mock-order-109', reference: '109', truckId: 'mock-truck-1',
-    status: 'Pending', receivedAt: '2026-11-25T12:00:00+13:00', currency: 'NZD',
+    status: 'received', receivedAt: '2026-11-25T12:00:00+13:00', currency: 'NZD',
     items: [
       {
         id: '109-item-1', name: 'Vegetable burger', quantity: 1,
@@ -100,7 +100,7 @@ export const mockOrders = [
   },
   {
     id: 'mock-order-100', reference: '100', truckId: 'mock-truck-1',
-    status: 'Completed', receivedAt: '2026-11-25T11:50:00+13:00', currency: 'NZD',
+    status: 'collected', receivedAt: '2026-11-25T11:50:00+13:00', currency: 'NZD',
     items: [
       {
         id: '100-item-1', name: 'Lemonade', quantity: 1,
