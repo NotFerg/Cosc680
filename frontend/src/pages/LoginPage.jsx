@@ -1,19 +1,27 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 
 import {
   AuthenticationError,
   signInWithEmail,
+  signUpCustomer,
 } from '../services/authService.js';
 
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../auth/AuthProvider.jsx';
 
-export function LoginPage() {
+export function LoginPage({ signingUp = false }) {
   const { status } = useAuth();
+  const location = useLocation();
+
+  const returnTo =
+    location.state?.returnTo === '/cart'
+      ? '/cart'
+      : '/account';
 
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -27,18 +35,21 @@ export function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      await signInWithEmail(
-        supabase,
-        fields.get('email'),
-        fields.get('password'),
-      );
+      const email = fields.get('email');
+      const password = fields.get('password');
+      if (signingUp) {
+        const result = await signUpCustomer(supabase, email, password, fields.get('displayName'));
+        setNeedsConfirmation(result.needsEmailConfirmation);
+      } else {
+        await signInWithEmail(supabase, email, password);
+      }
 
       form.reset();
     } catch (error) {
       const safeError = new AuthenticationError(
         error instanceof AuthenticationError
           ? error.code
-          : 'UNEXPECTED_ERROR',
+          : signingUp ? 'SIGN_UP_FAILED' : 'UNEXPECTED_ERROR',
       );
 
       setMessage(safeError.message);
@@ -57,14 +68,33 @@ export function LoginPage() {
   }
 
   if (status === 'authenticated') {
-    return <Navigate to="/account" replace />;
+    return <Navigate to={returnTo} replace />;
+  }
+
+  if (needsConfirmation) {
+    return (
+      <main>
+        <h1>Check your email</h1>
+        <p>Follow the confirmation link to finish signing up. If you already have an account, you can log in.</p>
+        <Link to="/login" state={{ returnTo }}>
+          Log in
+        </Link>
+      </main>
+    );
   }
 
   return (
     <main>
-      <h1>Log in to ChowChurch</h1>
+      <h1>{signingUp ? 'Create a ChowChurch account' : 'Log in to ChowChurch'}</h1>
 
       <form onSubmit={handleSubmit}>
+        {signingUp && (
+          <p>
+            <label htmlFor="displayName">Display name</label>
+            <br />
+            <input id="displayName" name="displayName" autoComplete="nickname" required />
+          </p>
+        )}
         <p>
           <label htmlFor="email">Email</label>
           <br />
@@ -84,17 +114,30 @@ export function LoginPage() {
             id="password"
             name="password"
             type="password"
-            autoComplete="current-password"
+            autoComplete={signingUp ? 'new-password' : 'current-password'}
             required
           />
         </p>
 
         <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Logging in…' : 'Log in'}
+          {signingUp
+            ? (isSubmitting ? 'Creating account…' : 'Create account')
+            : (isSubmitting ? 'Logging in…' : 'Log in')}
         </button>
 
         <p role="status">{message}</p>
       </form>
+      <p>
+        {signingUp ? (
+          <Link to="/login" state={{ returnTo }}>
+            Log in
+          </Link>
+        ) : (
+          <Link to="/signup" state={{ returnTo }}>
+            Create an account
+          </Link>
+        )}
+      </p>
     </main>
   );
 }
