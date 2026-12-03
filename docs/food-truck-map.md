@@ -31,7 +31,13 @@ Express uses the existing staging publishable key. The query filters `vendors.is
 ]
 ```
 
-Coordinates are finite numbers within the latitude and longitude ranges. Rows with missing or invalid coordinates are omitted. Status is `open`, `closed`, `sold_out` or `null`. A successful query with no usable locations returns `200 []`. Query failures return `500` with `{"message":"Could not load vendor map data"}`. The frontend retains the base map and shows a brief message when data loading fails.
+Coordinates are finite numbers within the latitude and longitude ranges. Rows with missing or invalid coordinates are omitted. Status is `open`, `closed`, `sold_out` or `null`. A successful query with no usable locations returns `200 []`. Query failures return `500` with `{"message":"Could not load vendor map data"}`.
+
+## Loading, empty results and recovery
+
+The base map, viewport and controls remain available while vendor data loads and during errors or retries. A successful empty array displays **No food truck locations are available right now.** A mixed response displays only usable vendor records. Invalid rows are skipped if their vendor ID, name or coordinates are unusable. Missing or unrecognised operating statuses still display **Status unavailable**.
+
+Network or HTTP failures, malformed JSON, non-array responses, and non-empty arrays with no usable records display **Could not load food truck locations.** Select **Try again** to make a fresh request in the same view. The UI allows one active attempt at a time, aborts it after 10 seconds or on page exit, and ignores results from cancelled attempts. This feedback covers vendor data requests.
 
 ## Verification
 
@@ -41,7 +47,8 @@ Coordinates are finite numbers within the latitude and longitude ranges. Rows wi
 | Implement Vendor Location Data Retrieval | Backend fixtures cover the published filter, coordinate validation, missing status and safe errors. Anonymous staging REST reads and the embedded query returned HTTP `200`. The local Express endpoint and Vite proxy returned the same two real vendor locations and statuses. Existing Vendor List, Details and Menu requests returned `200`. |
 | Display Food Truck Markers | Frontend fixtures cover marker names, coordinate order, missing status and a usable base map on failure. Desktop and iPhone testing confirmed both real staging vendor markers were visible. |
 | Display Vendor Operating Status | Frontend integration fixtures cover the three supported statuses, null, missing and unrecognised status, the legend, marker accessible names, popup labels and anonymous menu navigation. The task owner confirmed that all 10 manual acceptance checks passed on desktop and mobile using the local fixture preview. |
-| Regression and build | For Display Vendor Operating Status, `npm --prefix frontend test` passed 125 tests, `npm --prefix backend test` passed 5 tests, and `npm --prefix frontend run build` passed. The initial map implementation's frontend runtime dependency audit reported zero vulnerabilities. |
+| Handle Empty and Error States | Frontend fixtures cover loading, empty results, HTTP and network failures, invalid and mixed responses, timeout, and recovery after failed attempts. The task owner confirmed that all 11 manual acceptance checks passed on desktop and mobile using the isolated local fixture preview. |
+| Regression and build | For Handle Empty and Error States, `npm --prefix frontend test` passed 132 tests, `npm --prefix backend test` passed 5 tests, and `npm --prefix frontend run build` passed. The initial map implementation's frontend runtime dependency audit reported zero vulnerabilities. |
 
 ## Checks still open
 
