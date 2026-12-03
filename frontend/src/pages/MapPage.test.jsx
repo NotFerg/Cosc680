@@ -24,6 +24,7 @@ vi.mock("react-leaflet", () => ({
   ),
   TileLayer: ({ url, attribution }) => <span data-testid="tile-layer" data-url={url}>{attribution}</span>,
   Marker: ({ alt, position }) => <img alt={alt} data-position={position.join(",")} />,
+  Popup: ({ children }) => children,
 }));
 
 const vendors = [
