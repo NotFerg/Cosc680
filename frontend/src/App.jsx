@@ -8,6 +8,7 @@ import { LoginPage } from "./pages/LoginPage.jsx";
 import { AccountPage } from "./pages/AccountPage.jsx";
 import VendorsPage from "./pages/VendorsPage.jsx";
 import Navbar from "./components/Navbar.jsx";
+import { OrderStatusPage } from "./pages/OrderStatusPage.jsx";
 
 const StaffOrdersPreview = import.meta.env.DEV
   ? lazy(() => import("./features/staff-orders/StaffOrdersPreview.jsx"))
@@ -35,6 +36,7 @@ export default function App() {
         )}
         <Route element={<ProtectedRoute />}>
           <Route path='/account' element={<AccountPage />} />
+          <Route path='/orders/:orderId' element={<OrderStatusPage />} />
         </Route>
         <Route path='*' element={<Navigate to='/' replace />} />
       </Routes>

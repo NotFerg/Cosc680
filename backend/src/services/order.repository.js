@@ -41,12 +41,23 @@ export function createOrderRepository(client) {
     return data;
   }
 
+  async function findOrderStatus(orderId, customerId) {
+    const { data, error } = await client
+      .from("pickup_orders")
+      .select("id, status")
+      .eq("id", orderId)
+      .eq("customer_id", customerId)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    return data;
+  }
+
   async function getMenuItems(vendorId) {
     const { data, error } = await client
       .from("menu_items")
-      .select(
-        "vendor_id, item_no, name, price_nzd, is_available",
-      )
+      .select("vendor_id, item_no, name, price_nzd, is_available")
       .eq("vendor_id", vendorId);
 
     if (error) {
@@ -56,14 +67,8 @@ export function createOrderRepository(client) {
     return data;
   }
 
-async function persistOrder({
-  customerId,
-  vendorId,
-  items,
-}) {
-  const { data, error } = await client.rpc(
-    "create_pickup_order",
-    {
+  async function persistOrder({ customerId, vendorId, items }) {
+    const { data, error } = await client.rpc("create_pickup_order", {
       p_customer_id: customerId,
       p_vendor_id: vendorId,
       p_items: items.map((item) => ({
@@ -71,15 +76,14 @@ async function persistOrder({
         quantity: item.quantity,
         unit_price_nzd: item.unitPriceNzd,
       })),
-    },
-  );
+    });
 
-  if (error) {
-    throw error;
+    if (error) {
+      throw error;
+    }
+
+    return data;
   }
-
-  return data;
-}
 
   return {
     findProfileByAuthUserId,
@@ -87,5 +91,6 @@ async function persistOrder({
     getVendorStatus,
     getMenuItems,
     persistOrder,
+    findOrderStatus,
   };
 }
