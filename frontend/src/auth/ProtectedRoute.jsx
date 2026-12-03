@@ -3,6 +3,7 @@ import { useAuth } from "./AuthProvider.jsx";
 
 export function ProtectedRoute() {
   const { status } = useAuth();
+  const { pathname } = useLocation();
   const location = useLocation();
 
   if (status === "loading") {
@@ -11,7 +12,12 @@ export function ProtectedRoute() {
 
   if (status !== "authenticated") {
     return (
-      <Navigate to='/login' replace state={{ returnTo: location.pathname }} />
+      <Navigate
+        to='/login'
+        replace
+        state={{ returnTo: pathname }}
+        state={{ returnTo: location.pathname }}
+      />
     );
   }
 

@@ -6,6 +6,7 @@ import VendorMenuPage from "./pages/VendorMenuPage.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { AccountPage } from "./pages/AccountPage.jsx";
+import { OrderStatusPage } from "./pages/OrderStatusPage.jsx";
 
 import VendorOrdersPage from "./features/staff-orders/VendorOrdersPage.jsx";
 
