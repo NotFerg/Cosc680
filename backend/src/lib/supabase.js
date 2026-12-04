@@ -9,3 +9,17 @@ if (!url || !key) throw new Error("Configure a matching Supabase URL and publish
 
 const supabase = createClient(url, key);
 export default supabase;
+export function createUserClient(accessToken) {
+  return createClient(url, key, {
+    global: {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
