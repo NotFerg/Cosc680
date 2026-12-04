@@ -3,6 +3,7 @@
 ## Deployment links
 
 - [Staging](https://chowchurch-team2-staging.vercel.app) — review changes using the Team2 staging database.
+  - **Vendor staff orders**: Sign in to staging with the staff account assigned to Renee's Kitchen, then open the [staff order queue](https://chowchurch-team2-staging.vercel.app/vendors/1/orders). Ask the team privately for the test credentials.
 - [Production](https://chowchurch-team2-production.vercel.app) — goes live after the first approved release.
 - [CI/CD guide](docs/CI_CD.md) — how to deploy, verify results, and recover a previous version.
 
