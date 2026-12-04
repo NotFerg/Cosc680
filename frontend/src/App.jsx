@@ -7,6 +7,12 @@ import { HomePage } from "./pages/HomePage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { AccountPage } from "./pages/AccountPage.jsx";
 
+import VendorOrdersPage from "./features/staff-orders/VendorOrdersPage.jsx";
+
+const StaffOrdersPreview = import.meta.env.DEV
+  ? lazy(() => import("./features/staff-orders/StaffOrdersPreview.jsx"))
+  : null;
+
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
 import VendorsPage from "./pages/VendorsPage.jsx";
 import VendorOrdersPage from "./features/staff-orders/VendorOrdersPage.jsx";
