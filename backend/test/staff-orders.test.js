@@ -162,7 +162,7 @@ test("the status endpoint enforces vendor scope and persists each legal step for
     assert.equal(res.status, status);
     assert.deepEqual(Object.keys(await res.json()), ["message"]);
   }
-  for (const body of [{}, { status: "pending" }, { status: "preparing", vendor_id: 2 }]) {
+  for (const body of [{}, { status: "pending" }, { status: "preparing", vendor_id: 2 }, { status: "collected", currentStatus: "ready_for_pickup" }]) {
     assert.equal((await patch(1, orderId, "employee", body)).status, 400);
   }
   const malformed = await fetch(endpoint + "1/orders/" + orderId + "/status", {
@@ -173,6 +173,18 @@ test("the status endpoint enforces vendor scope and persists each legal step for
   assert.equal(malformed.status, 400);
   assert.deepEqual(Object.keys(await malformed.json()), ["message"]);
   const advance = status => patch(1, orderId, "employee", { status });
+  const statuses = ["received", "preparing", "ready_for_pickup", "collected"];
+  for (const [index, stored] of statuses.entries()) {
+    const row = fixtureOrders.find(order => order.id === orderId);
+    row.status = stored;
+    for (const requested of statuses.filter(value => value !== statuses[index + 1])) {
+      const rejected = await advance(requested);
+      assert.equal(rejected.status, 409);
+      assert.match((await rejected.json()).message, /cannot advance/i);
+      assert.equal(row.status, stored);
+    }
+  }
+  fixtureOrders.find(order => order.id === orderId).status = "received";
   assert.equal((await advance("collected")).status, 409);
   for (const status of ["preparing", "ready_for_pickup", "collected"]) {
     const response = await advance(status);
