@@ -7,6 +7,7 @@ import { HomePage } from "./pages/HomePage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { AccountPage } from "./pages/AccountPage.jsx";
 import VendorsPage from "./pages/VendorsPage.jsx";
+import VendorOrdersPage from "./features/staff-orders/VendorOrdersPage.jsx";
 import Navbar from "./components/Navbar.jsx";
 
 const StaffOrdersPreview = import.meta.env.DEV
@@ -34,6 +35,7 @@ export default function App() {
           />
         )}
         <Route element={<ProtectedRoute />}>
+          <Route path='/vendors/:vendorId/orders' element={<VendorOrdersPage />} />
           <Route path='/account' element={<AccountPage />} />
         </Route>
         <Route path='*' element={<Navigate to='/' replace />} />

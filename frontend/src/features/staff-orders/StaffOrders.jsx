@@ -1,3 +1,4 @@
+import { statusLabel } from './orderStatus.js'
 import { useRef, useState } from 'react'
 import RemoteOrderDetails from './RemoteOrderDetails.jsx'
 import './staffOrders.css'
@@ -12,6 +13,7 @@ function timestamp(order) {
 }
 
 function orderLabel(order) {
+  if (/^order-\d{3}$/.test(order.reference)) return order.reference
   return order.reference === 0 || order.reference ? `Order ${order.reference}` : 'Reference unavailable'
 }
 
@@ -40,7 +42,7 @@ function Customizations({ changes }) {
 }
 
 function Status({ status }) {
-  return <span className="staff-status" data-status={status}>{status || 'Status unavailable'}</span>
+  return <span className="staff-status" data-status={status}>{statusLabel(status)}</span>
 }
 
 function OrderDetails({ order, action }) {
@@ -70,23 +72,27 @@ function OrderDetails({ order, action }) {
 }
 
 // The caller supplies orders for one truck. The preview uses synthetic data.
-export default function StaffOrders({ orders = [], preview = false, source, onUpdate, busy, queueError, unconfirmedOrders = [], awaitingOrders, onRefresh, revision = 0, children }) {
+export default function StaffOrders({ orders = [], preview = false, list, onListChange, source, onUpdate, busy, saving, queueError, unconfirmedOrders = [], awaitingOrders, onRefresh, revision = 0, children }) {
   const [selectedId, setSelectedId] = useState(null)
-  const [completed, setCompleted] = useState(false)
+  const [localList, setLocalList] = useState('active')
+  const completed = (list ?? localList) === 'completed'
   const selectedCard = useRef(null)
   const detailsHeading = useRef(null)
   const scrollArea = useRef(null)
   function changeView(next) {
     if (next === completed) return
-    setCompleted(next)
+    const changeList = onListChange ?? setLocalList
+    changeList(next ? 'completed' : 'active')
     setSelectedId(null)
   }
   function returnToOrder() {
     selectedCard.current?.focus({ preventScroll: true })
     selectedCard.current?.closest('li')?.scrollIntoView?.({ block: 'start' })
   }
-  const sorted = (Array.isArray(orders) ? orders : []).filter(order => order && (order.status === 'Completed') === completed).sort((a, b) => timestamp(a) - timestamp(b))
+  const sorted = (Array.isArray(orders) ? orders : []).filter(order => order && (order.status === 'collected') === completed)
+    .sort((a, b) => completed ? timestamp(b) - timestamp(a) : timestamp(a) - timestamp(b))
   const selected = selectedId == null ? null : sorted.find(order => order.id === selectedId)
+  const next = selected && !source?.details && source?.nextStatus?.(selected.status)
   return (
     <main className="staff-orders">
       <header className="staff-orders-topbar">
@@ -105,8 +111,8 @@ export default function StaffOrders({ orders = [], preview = false, source, onUp
                 <h2 id="queue-heading">Order queue</h2>
               </div>
               <div className="staff-orders-views" role="group" aria-label="Order list">
-                <button type="button" aria-pressed={!completed} onClick={() => changeView(false)}>Current orders</button>
-                <button type="button" aria-pressed={completed} onClick={() => changeView(true)}>Completed orders</button>
+                <button type="button" disabled={saving} aria-pressed={!completed} onClick={() => changeView(false)}>Current orders</button>
+                <button type="button" disabled={saving} aria-pressed={completed} onClick={() => changeView(true)}>Completed orders</button>
               </div>
               {queueError && <p role="alert">{queueError}</p>}
               {sorted.length ? (
@@ -136,10 +142,12 @@ export default function StaffOrders({ orders = [], preview = false, source, onUp
                 <h2 ref={detailsHeading} id="details-heading" tabIndex={-1}>Order details</h2>
                 {selected && <button type="button" className="staff-orders-jump" onClick={returnToOrder}>Back to order</button>}
               </div>
-              {selected && source ? <RemoteOrderDetails key={selected.id} summary={selected} source={source} revision={revision}
+              {selected && source?.details ? <RemoteOrderDetails key={selected.id} summary={selected} source={source} revision={revision}
                 busy={busy} onUpdate={onUpdate}>
                 {(details, action) => <OrderDetails order={details} action={action} />}
-              </RemoteOrderDetails> : selected ? <OrderDetails order={selected} /> : <p>{selectedId == null ? 'Select an order to view its details.' : 'The selected order is no longer available.'}</p>}
+              </RemoteOrderDetails> : selected ? <OrderDetails order={selected} action={next &&
+                <button className="staff-orders-next" type="button" disabled={busy} onClick={() => onUpdate(selected, next)}>{statusLabel(next)}</button>
+              } /> : <p>{selectedId == null ? 'Select an order to view its details.' : 'The selected order is no longer available.'}</p>}
             </section>
           </div>
         </div>
