@@ -7,6 +7,12 @@ import { HomePage } from "./pages/HomePage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { AccountPage } from "./pages/AccountPage.jsx";
 
+import VendorOrdersPage from "./features/staff-orders/VendorOrdersPage.jsx";
+
+const StaffOrdersPreview = import.meta.env.DEV
+  ? lazy(() => import("./features/staff-orders/StaffOrdersPreview.jsx"))
+  : null;
+
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
 
 export default function App() {
@@ -25,7 +31,15 @@ export default function App() {
       <Route path='/login' element={<LoginPage />} />
       <Route path='/vendors/:vendorId/menu' element={<VendorMenuPage />} />
 
+      {StaffOrdersPreview && (
+        <Route path='/preview/staff-orders' element={
+          <Suspense fallback={<p role='status'>Loading order queue…</p>}>
+            <StaffOrdersPreview />
+          </Suspense>
+        } />
+      )}
       <Route element={<ProtectedRoute />}>
+        <Route path='/vendors/:vendorId/orders' element={<VendorOrdersPage />} />
         <Route path='/account' element={<AccountPage />} />
       </Route>
 
