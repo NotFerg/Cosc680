@@ -14,6 +14,6 @@ app.get("/api/health", (_request, response) => response.json({ status: "ok" }));
 app.use("/api/vendors", menuRouter);
 
 app.use("/api/vendors", staffOrdersRouter);
-app.use("/api/orders", express.json(), orderRouter);
+app.use("/api/orders", orderRouter);
 
 export default app;
