@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { json, Router } from "express";
 
 import supabase, { createUserClient } from "./lib/supabase.js";
 
@@ -41,6 +41,7 @@ router.post(
   requireAuth,
   attachOrderRepository,
   requireCustomer,
+  json(),
   async (req, res) => {
     try {
       const submitOrder = createOrderService(req.orderRepository);
@@ -67,12 +68,14 @@ const orderIdPattern =
 
 router.get(
   "/:orderId",
+  (_req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    next();
+  },
   requireAuth,
   attachOrderRepository,
   requireCustomer,
   async (req, res) => {
-    res.set("Cache-Control", "private, no-store");
-
     const { orderId } = req.params;
     const notFound = { message: "We couldn't find that order." };
 

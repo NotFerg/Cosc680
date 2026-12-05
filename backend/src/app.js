@@ -24,6 +24,6 @@ app.use("/api/vendors", staffOrdersRouter);
 app.use("/api/orders", express.json(), orderRouter);
 
 app.use("/api/vendors", staffOrdersRouter);
-app.use("/api/orders", express.json(), orderRouter);
+app.use("/api/orders", orderRouter);
 
 export default app;

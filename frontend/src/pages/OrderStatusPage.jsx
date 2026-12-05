@@ -5,11 +5,14 @@ import { useAuth } from "../auth/AuthProvider.jsx";
 const statusLabels = new Map([
   ["received", "Received"],
   ["preparing", "Preparing"],
-  ["ready_for_pickup", "Ready for pickup"],
+  ["ready_for_pickup", "Ready for Pickup"],
   ["collected", "Collected"],
 ]);
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+
+const requestTimeoutMs = 10_000;
+const unavailableMessage = "We couldn't load the order status. Please try again.";
 
 export function OrderStatusPage() {
   const { orderId } = useParams();
@@ -26,10 +29,20 @@ export function OrderStatusPage() {
 
 function OrderDetails({ orderId, token }) {
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState(null);
+  const [responseState, setResponseState] = useState(null);
+  const result = responseState?.token === token && responseState?.attempt === attempt
+    ? responseState.result
+    : null;
 
   useEffect(() => {
     const controller = new AbortController();
+    setResponseState(null);
+
+    const show = (result) => setResponseState({ token, attempt, result });
+    const timeout = setTimeout(() => {
+      controller.abort();
+      show({ error: unavailableMessage });
+    }, requestTimeoutMs);
 
     async function load() {
       try {
@@ -55,27 +68,29 @@ function OrderDetails({ orderId, token }) {
 
           const order = await response.json();
           const label = statusLabels.get(order.status);
-          if (!label) throw new Error("Unknown order status");
+          if (!label || order.orderId !== orderId.toLowerCase()) {
+            throw new Error("Unexpected order status response");
+          }
 
           next = { label };
         }
 
-        if (!controller.signal.aborted) setResult(next);
+        if (!controller.signal.aborted) show(next);
       } catch {
-        if (!controller.signal.aborted) {
-          setResult({
-            error: "We couldn't load the order status. Please try again.",
-          });
-        }
+        if (!controller.signal.aborted) show({ error: unavailableMessage });
+      } finally {
+        clearTimeout(timeout);
       }
     }
 
     load();
-    return () => controller.abort();
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
   }, [orderId, token, attempt]);
 
   function refresh() {
-    setResult(null);
     setAttempt((previous) => previous + 1);
   }
 
