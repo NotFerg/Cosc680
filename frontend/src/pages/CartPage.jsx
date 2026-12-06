@@ -1,6 +1,13 @@
 import { Link } from "react-router";
 import { useCart } from "../cart/CartProvider.jsx";
 import { isValidQuantity } from "../cart/cartState.js";
+import {
+  priceToCents,
+  calculateItemSubtotal,
+  calculateOrderTotal,
+  formatPrice,
+} from "../cart/orderPricing.js";
+
 
 export default function CartPage() {
   const {
@@ -22,9 +29,18 @@ export default function CartPage() {
     );
   }
 
+  let totalCents = null;
+  let pricingError = false;
+
+  try {
+    totalCents = calculateOrderTotal(cart.items);
+  } catch {
+    pricingError = true;
+  }
+
   return (
     <section>
-      <h2>Your order</h2>
+      <h2>Review your order</h2>
 
       <ul className='list-group mb-3'>
         {cart.items.map((item) => (
@@ -32,7 +48,28 @@ export default function CartPage() {
             key={item.itemNo}
             className='list-group-item'
           >
-            <h3 className='h6'>{item.name}</h3>
+            <div className='d-flex justify-content-between gap-3'>
+              <div>
+                <h3 className='h6'>{item.name}</h3>
+
+                {!pricingError && (
+                  <p className='small text-body-secondary mb-2'>
+                    {formatPrice(priceToCents(item.priceNzd))} each
+                  </p>
+                )}
+              </div>
+
+              {!pricingError && (
+                <div className='text-end'>
+                  <span className='small text-body-secondary'>
+                    Subtotal
+                  </span>
+                  <p className='fw-semibold mb-0'>
+                    {formatPrice(calculateItemSubtotal(item))}
+                  </p>
+                </div>
+              )}
+            </div>
 
             <div className='d-flex align-items-center gap-2'>
               <button
@@ -83,6 +120,28 @@ export default function CartPage() {
           </li>
         ))}
       </ul>
+
+      {pricingError ? (
+        <div className='alert alert-danger' role='alert'>
+          Unable to calculate your order price.
+          Please check your selected items.
+        </div>
+      ) : (
+        <div className='border-top pt-3 mb-3'>
+          <div className='d-flex justify-content-between align-items-center'>
+            <h3 className='h5 mb-0'>Total price (NZD)</h3>
+
+            <span className='h5 fw-bold mb-0'>
+              {formatPrice(totalCents)}
+            </span>
+          </div>
+
+          <p className='small text-body-secondary mt-2 mb-0'>
+            Please review your items and quantities before
+            placing your order.
+          </p>
+        </div>
+      )}
 
       <Link
         to={`/vendors/${cart.vendorId}/menu`}
