@@ -2,9 +2,14 @@
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useNavigate } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterAll, afterEach, expect, it, vi } from "vitest";
 import App from "../App.jsx";
 import { AuthProvider } from "../auth/AuthProvider.jsx";
+
+// OrderStatusPage reads the API base URL during module initialization.
+vi.hoisted(() => {
+  vi.stubEnv("VITE_API_BASE_URL", "");
+});
 
 const firstOrder = "00000000-0000-4000-8000-000000000101";
 const secondOrder = "00000000-0000-4000-8000-000000000102";
@@ -35,7 +40,6 @@ function renderStatus(fetchOrders, initialSession = session(), path = "/orders/"
       }),
     },
   };
-  vi.stubEnv("VITE_API_BASE_URL", "");
   vi.stubGlobal("fetch", fetchOrders);
   const view = render(
     <MemoryRouter initialEntries={[path]}>
@@ -52,8 +56,9 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
 });
+
+afterAll(() => vi.unstubAllEnvs());
 
 it("asks a visitor to sign in before fetching and then opens the original order", async () => {
   const fetchOrders = vi.fn().mockResolvedValue(statusResponse(firstOrder, "received"));
