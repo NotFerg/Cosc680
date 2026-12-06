@@ -73,11 +73,16 @@ function CurrentPath() {
   return <div data-testid="current-path">{useLocation().pathname}</div>;
 }
 
-function renderMap(firstResponse) {
+async function renderMap(firstResponse) {
   vi.stubEnv("VITE_API_BASE_URL", "");
   const fetchMock = vi.fn(async (url) => {
     if (url === "/api/vendors/map") {
       return Response.json(vendors.map(({ id, name, location, status }) => ({ id, name, location, status })));
+    }
+    const details = vendors.find(({ id }) => url === `/api/vendors/${id}`);
+    if (details) {
+      const { id, name, status } = details;
+      return Response.json({ id, name, status, estimatedWaitMinutes: null });
     }
     const vendor = vendors.find(({ id }) => url === `/api/vendors/${id}/menu`);
     return vendor
@@ -87,14 +92,18 @@ function renderMap(firstResponse) {
   if (firstResponse) fetchMock.mockResolvedValueOnce(firstResponse);
   vi.stubGlobal("fetch", fetchMock);
 
-  render(
-    <MemoryRouter initialEntries={["/map"]}>
-      <AuthProvider client={null}>
-        <App />
-        <CurrentPath />
-      </AuthProvider>
-    </MemoryRouter>,
-  );
+  await act(async () => {
+    render(
+      <MemoryRouter initialEntries={["/map"]}>
+        <AuthProvider client={null}>
+          <App />
+          <CurrentPath />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    // Settle the lazy route before starting queries for fixture data in its DOM.
+    await import("./MapPage.jsx");
+  });
   return fetchMock;
 }
 
@@ -106,7 +115,7 @@ afterEach(() => {
 });
 
 it("shows distinct marker and legend symbols with text for vendors in different states", async () => {
-  renderMap();
+  await renderMap();
   const legend = await screen.findByRole("list", { name: "Food truck status legend" });
   const legendItems = within(legend).getAllByRole("listitem");
   expect(legendItems.map(item => item.textContent.trim())).toEqual([
@@ -122,7 +131,7 @@ it("shows distinct marker and legend symbols with text for vendors in different 
 it.each(vendors)(
   "shows $statusLabel for $name and opens the matching public menu",
   async ({ id, name, statusLabel, menuItem }) => {
-    const fetchMock = renderMap();
+    const fetchMock = await renderMap();
     const marker = await screen.findByRole("button", { name: `${name}, ${statusLabel}` });
     expect(screen.queryByRole("link", { name: "View Menu" })).toBeNull();
     fireEvent.click(marker);
@@ -132,19 +141,23 @@ it.each(vendors)(
     expect(within(map).getByText(statusLabel)).toBeTruthy();
     const link = within(map).getByRole("link", { name: "View Menu" });
     expect(link.getAttribute("href")).toBe(`/vendors/${id}/menu`);
-    fireEvent.click(link);
+    await act(async () => { fireEvent.click(link); });
 
     expect(await screen.findByRole("heading", { name: menuItem })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name, level: 1 })).toBeTruthy();
+    expect(screen.getByText(`Operating status: ${statusLabel}`)).toBeTruthy();
+    expect(screen.getByText("Estimated wait time unavailable")).toBeTruthy();
     expect(screen.getByTestId("current-path").textContent).toBe(`/vendors/${id}/menu`);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/vendors/map",
+      `/api/vendors/${id}`,
       `/api/vendors/${id}/menu`,
     ]);
   },
 );
 
 it("opens the Leaflet popup with Enter on a focused marker", async () => {
-  renderMap();
+  await renderMap();
   const marker = await screen.findByRole("button", { name: "Central Truck, Open" });
   marker.focus();
   expect(document.activeElement).toBe(marker);
@@ -155,7 +168,7 @@ it("opens the Leaflet popup with Enter on a focused marker", async () => {
 
 it("preserves the Leaflet instance, centre, zoom and controls when retrying vendor data", async () => {
   const setView = vi.spyOn(LeafletMap.prototype, "setView");
-  renderMap(new Response(null, { status: 503 }));
+  await renderMap(new Response(null, { status: 503 }));
   const retry = await screen.findByRole("button", { name: "Try again" });
   const map = setView.mock.contexts[0];
   const container = map.getContainer();
@@ -163,7 +176,7 @@ it("preserves the Leaflet instance, centre, zoom and controls when retrying vend
   const centre = [-43.54, 172.62];
   act(() => map.setView(centre, 14, { animate: false }));
 
-  fireEvent.click(retry);
+  await act(async () => { fireEvent.click(retry); });
   expect(await screen.findByRole("button", { name: "Central Truck, Open" })).toBeTruthy();
   expect(map.getContainer()).toBe(container);
   expect(document.body.contains(container)).toBe(true);

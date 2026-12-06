@@ -1,47 +1,76 @@
 import MenuItemRow from "../components/menuItemRow";
-import { fetchVendorMenu } from "../services/menuService";
+import { getFoodTruckStatus } from "../components/foodTruckStatuses.js";
+import { fetchVendorDetails, fetchVendorMenu, VendorUnavailableError } from "../services/menuService";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
-import ErrorPage from "./ErrorPage";
-import FailMenuPage from "./FailMenuPage";
 
 export default function VendorMenuPage() {
   const { vendorId } = useParams();
-  const [items, setItems] = useState([]);
-  const [message, setMessage] = useState("Loading Menu...");
-  useEffect(() => {
-    let ignore = false;
-    async function loadMenu() {
-      setItems([]);
-      setMessage("Loading Menu...");
+  return <VendorMenu key={vendorId} vendorId={vendorId} />;
+}
 
-      try {
-        const menu = await fetchVendorMenu(vendorId);
-        if (!ignore) {
-          setItems(menu);
-          if (menu.length === 0) {
-            <FailMenuPage />;
-          }
-          setMessage(menu.length === 0 ? "No menu items yet." : "");
-        }
-      } catch {
-        if (!ignore) {
-          <ErrorPage />;
-          setMessage("Could not load this menu. Please try again.");
-        }
+function VendorMenu({ vendorId }) {
+  const [details, setDetails] = useState(undefined);
+  const [unavailable, setUnavailable] = useState(false);
+  const [items, setItems] = useState([]);
+  const [menuMessage, setMenuMessage] = useState("Loading Menu...");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    function handleFailure(error, showMessage) {
+      if (signal.aborted) return;
+      if (error instanceof VendorUnavailableError) {
+        setUnavailable(true);
+        controller.abort();
+        return;
       }
+      showMessage();
     }
-    loadMenu();
-    return () => {
-      ignore = true;
-    };
+
+    fetchVendorDetails(vendorId, signal).then((vendor) => {
+      if (signal.aborted) return;
+      setDetails(vendor);
+    }).catch((error) => handleFailure(error, () => setDetails(null)));
+
+    fetchVendorMenu(vendorId, signal).then((menu) => {
+      if (signal.aborted) return;
+      setItems(menu);
+      setMenuMessage(menu.length === 0 ? "No menu items yet." : "");
+    }).catch((error) => handleFailure(error, () => setMenuMessage("Could not load this menu. Please try again.")));
+
+    return () => controller.abort();
   }, [vendorId]);
+
+  if (unavailable) {
+    return (
+      <section>
+        <h1>Vendor unavailable</h1>
+        <p role='status'>This vendor is not available.</p>
+      </section>
+    );
+  }
+
+  const waitMinutes = details?.estimatedWaitMinutes;
+  const waitLabel = Number.isSafeInteger(waitMinutes) && waitMinutes >= 0
+    ? `Estimated wait: ${waitMinutes} ${waitMinutes === 1 ? "minute" : "minutes"}`
+    : "Estimated wait time unavailable";
 
   return (
     <section>
+      <header className='mb-3'>
+        <h1 className='text-break'>{details?.name ?? "Vendor details"}</h1>
+        {details === undefined ? <p role='status'>Loading vendor details…</p> : (
+          <>
+            {details === null && <p role='status'>Could not load vendor details.</p>}
+            <p className='mb-1'>Operating status: {getFoodTruckStatus(details?.status).label}</p>
+            <p className='mb-0'>{waitLabel}</p>
+          </>
+        )}
+      </header>
       <h2>Menu</h2>
-      {message && <p role='status'>{message}</p>}
-      {/*list-group-flush*/}
+      {menuMessage && <p role='status'>{menuMessage}</p>}
       <ul className='list-group list-group-flush'>
         {items.map((item) => (
           <MenuItemRow key={item.item_no} item={item} />

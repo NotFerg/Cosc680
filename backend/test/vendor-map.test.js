@@ -105,9 +105,11 @@ test("the existing vendor list, details, and menu routes retain their responses"
   assert.deepEqual(await list.json(), vendors);
 
   const vendor = { ...vendors[0], cuisine: "Pizza", description: "Fixture vendor" };
-  const detail = await request("/101", [vendor]);
+  const detail = await request("/101", url =>
+    url.pathname === "/rest/v1/vendors" ? [vendor] : [{ status: "open" }]
+  );
   assert.equal(detail.status, 200);
-  assert.deepEqual(await detail.json(), vendor);
+  assert.deepEqual(await detail.json(), { ...vendor, status: "open", estimatedWaitMinutes: null });
 
   const invalid = await request("/not-a-vendor-id", []);
   assert.equal(invalid.status, 400);
