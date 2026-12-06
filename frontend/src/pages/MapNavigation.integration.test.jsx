@@ -79,6 +79,11 @@ function renderMap(firstResponse) {
     if (url === "/api/vendors/map") {
       return Response.json(vendors.map(({ id, name, location, status }) => ({ id, name, location, status })));
     }
+    const details = vendors.find(({ id }) => url === `/api/vendors/${id}`);
+    if (details) {
+      const { id, name, status } = details;
+      return Response.json({ id, name, status, estimatedWaitMinutes: null });
+    }
     const vendor = vendors.find(({ id }) => url === `/api/vendors/${id}/menu`);
     return vendor
       ? Response.json([{ item_no: 1, name: vendor.menuItem, price_nzd: 12 }])
@@ -135,9 +140,13 @@ it.each(vendors)(
     fireEvent.click(link);
 
     expect(await screen.findByRole("heading", { name: menuItem })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name, level: 1 })).toBeTruthy();
+    expect(screen.getByText(`Operating status: ${statusLabel}`)).toBeTruthy();
+    expect(screen.getByText("Estimated wait time unavailable")).toBeTruthy();
     expect(screen.getByTestId("current-path").textContent).toBe(`/vendors/${id}/menu`);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/vendors/map",
+      `/api/vendors/${id}`,
       `/api/vendors/${id}/menu`,
     ]);
   },
