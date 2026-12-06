@@ -1,8 +1,15 @@
 import { NavLink } from "react-router";
 import { useCart } from "../cart/CartProvider.jsx";
+import { useAuth } from "../auth/AuthProvider.jsx";
 
 export default function Navbar({}) {
-  const { cart } = useCart();
+  const {
+    cart,
+    submissionResult,
+    setConfirmationPending,
+  } = useCart();
+
+  const { status, session } = useAuth();
 
   const itemCount = cart.items.reduce(
     (total, item) => total + item.quantity,
@@ -34,16 +41,32 @@ export default function Navbar({}) {
                   Home
                 </NavLink>
               </li>
+
               <li className='nav-item'>
                 <NavLink className='nav-link' to='/vendors'>
                   Vendors
                 </NavLink>
               </li>
+
               <li className='nav-item'>
                 <NavLink className='nav-link' to='/cart'>
                   Cart ({itemCount})
                 </NavLink>
               </li>
+
+              {status === "authenticated" &&
+                submissionResult?.outcome === "success" &&
+                submissionResult.userId === session?.user?.id && (
+                  <li className='nav-item'>
+                    <NavLink
+                      className='nav-link'
+                      to={`/orders/${submissionResult.orderId}/confirmation`}
+                      onClick={() => setConfirmationPending(false)}
+                    >
+                      Latest order
+                    </NavLink>
+                  </li>
+                )}
             </ul>
           </div>
         </div>
