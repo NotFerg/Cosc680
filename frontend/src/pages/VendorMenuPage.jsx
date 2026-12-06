@@ -8,11 +8,18 @@ import FailMenuPage from "./FailMenuPage";
 
 export default function VendorMenuPage() {
   const { vendorId } = useParams();
-  const { cart, addCartItem } = useCart();
+  const {
+    cart,
+    addCartItem,
+    isCartLocked,
+    isSubmitting,
+  } = useCart();
 
-  const canAdd =
+  const isSameVendor =
     cart.vendorId === null ||
     cart.vendorId === Number(vendorId);
+
+  const canAdd = isSameVendor && !isCartLocked;
   const [items, setItems] = useState([]);
   const [message, setMessage] = useState("Loading Menu...");
   useEffect(() => {
@@ -49,10 +56,18 @@ export default function VendorMenuPage() {
 
       {message && <p role='status'>{message}</p>}
 
-      {!canAdd && (
+      {!isSameVendor && !isCartLocked && (
         <div className='alert alert-warning' role='alert'>
           Your order contains items from another vendor.
           Remove those items before adding items from this vendor.
+        </div>
+      )}
+
+      {isCartLocked && (
+        <div className='alert alert-warning' role='alert'>
+          {isSubmitting
+            ? "Your order is being submitted. Please wait."
+            : "Your previous order outcome is uncertain. Please check your order before adding more items."}
         </div>
       )}
 

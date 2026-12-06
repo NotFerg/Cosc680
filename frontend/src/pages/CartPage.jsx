@@ -1,4 +1,7 @@
-import { Link } from "react-router";
+import { useEffect } from "react";
+import { Link, useNavigate } from "react-router";
+import { useAuth } from "../auth/AuthProvider.jsx";
+import { OrderSubmissionFeedback } from "../components/OrderSubmissionFeedback.jsx";
 import { useCart } from "../cart/CartProvider.jsx";
 import { isValidQuantity } from "../cart/cartState.js";
 import {
@@ -14,7 +17,40 @@ export default function CartPage() {
     cart,
     updateCartQuantity,
     removeCartItem,
+    isSubmitting,
+    submissionResult,
+    isCartLocked,
+    submitOrder,
+    confirmationPending,
+    setConfirmationPending,
   } = useCart();
+
+  const { status, session } = useAuth();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (
+      confirmationPending &&
+      status === "authenticated" &&
+      submissionResult?.outcome === "success" &&
+      submissionResult.userId === session?.user?.id &&
+      cart.items.length === 0
+    ) {
+      setConfirmationPending(false);
+
+      navigate(
+        `/orders/${submissionResult.orderId}/confirmation`,
+        { replace: true }
+      );
+    }
+  }, [
+    confirmationPending,
+    submissionResult,
+    status,
+    session?.user?.id,
+    cart.items.length,
+    navigate,
+    setConfirmationPending,
+  ]);
 
   if (cart.items.length === 0) {
     return (
@@ -36,6 +72,36 @@ export default function CartPage() {
     totalCents = calculateOrderTotal(cart.items);
   } catch {
     pricingError = true;
+  }
+
+  async function handlePlaceOrder() {
+    if (
+      isCartLocked ||
+      pricingError ||
+      cart.items.length === 0 ||
+      status === "loading"
+    ) {
+      return;
+    }
+
+    if (status === "unauthenticated") {
+      navigate("/login", {
+        state: { returnTo: "/cart" },
+      });
+      return;
+    }
+
+    if (
+      status !== "authenticated" ||
+      !session?.access_token
+    ) {
+      return;
+    }
+
+    await submitOrder(
+      session.access_token,
+      session.user.id
+    );
   }
 
   return (
@@ -76,7 +142,7 @@ export default function CartPage() {
                 type='button'
                 className='btn btn-outline-secondary btn-sm'
                 aria-label={`Decrease quantity of ${item.name}`}
-                disabled={item.quantity <= 1}
+                disabled={isCartLocked || item.quantity <= 1}
                 onClick={() =>
                   updateCartQuantity(
                     item.itemNo,
@@ -95,7 +161,10 @@ export default function CartPage() {
                 type='button'
                 className='btn btn-outline-secondary btn-sm'
                 aria-label={`Increase quantity of ${item.name}`}
-                disabled={!isValidQuantity(item.quantity + 1)}
+                disabled={
+                  isCartLocked ||
+                  !isValidQuantity(item.quantity + 1)
+                }
                 onClick={() =>
                   updateCartQuantity(
                     item.itemNo,
@@ -110,6 +179,7 @@ export default function CartPage() {
                 type='button'
                 className='btn btn-outline-danger btn-sm ms-auto'
                 aria-label={`Remove ${item.name}`}
+                disabled={isCartLocked}
                 onClick={() =>
                   removeCartItem(item.itemNo)
                 }
@@ -143,12 +213,40 @@ export default function CartPage() {
         </div>
       )}
 
-      <Link
-        to={`/vendors/${cart.vendorId}/menu`}
-        className='btn btn-outline-primary'
-      >
-        Continue selecting items
-      </Link>
+      <OrderSubmissionFeedback result={submissionResult} />
+
+      {submissionResult?.outcome === "unknown" && (
+        <p className='text-body-secondary'>
+          Please contact the food truck to confirm whether
+          your order was received before placing another order.
+        </p>
+      )}
+
+      <div className='mb-3'>
+        <button
+          type='button'
+          className='btn btn-primary'
+          disabled={
+            isCartLocked ||
+            pricingError ||
+            status === "loading"
+          }
+          onClick={handlePlaceOrder}
+        >
+          {isSubmitting
+            ? "Placing order..."
+            : "Place order"}
+        </button>
+      </div>
+
+      {!isCartLocked && (
+        <Link
+          to={`/vendors/${cart.vendorId}/menu`}
+          className='btn btn-outline-primary'
+        >
+          Continue selecting items
+        </Link>
+      )}
     </section>
   );
 }

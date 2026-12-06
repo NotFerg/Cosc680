@@ -12,6 +12,7 @@ import Navbar from "./components/Navbar.jsx";
 import { OrderStatusPage } from "./pages/OrderStatusPage.jsx";
 import CartPage from "./pages/CartPage.jsx";
 import { CartProvider } from "./cart/CartProvider.jsx";
+import { OrderConfirmationPage } from "./pages/OrderConfirmationPage.jsx";
 
 const StaffOrdersPreview = import.meta.env.DEV
   ? lazy(() => import("./features/staff-orders/StaffOrdersPreview.jsx"))
@@ -42,6 +43,10 @@ export default function App() {
           <Route path='/vendors/:vendorId/orders' element={<VendorOrdersPage />} />
           <Route path='/account' element={<AccountPage />} />
           <Route path='/orders/:orderId' element={<OrderStatusPage />} />
+          <Route
+            path='/orders/:orderId/confirmation'
+            element={<OrderConfirmationPage />}
+          />
         </Route>
         <Route path='*' element={<Navigate to='/' replace />} />
       </Routes>

@@ -17,7 +17,7 @@ export function LoginPage({ signingUp = false }) {
   const requestedPath = location.state?.returnTo;
   const isOrderPath =
     typeof requestedPath === "string" &&
-    /^\/orders\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    /^\/orders\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\/confirmation)?$/i.test(
       requestedPath,
     );
 
