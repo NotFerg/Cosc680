@@ -6,6 +6,7 @@ import VendorMenuPage from "./pages/VendorMenuPage.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { AccountPage } from "./pages/AccountPage.jsx";
+import { OrderStatusPage } from "./pages/OrderStatusPage.jsx";
 
 import VendorOrdersPage from "./features/staff-orders/VendorOrdersPage.jsx";
 
@@ -41,6 +42,7 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route path='/vendors/:vendorId/orders' element={<VendorOrdersPage />} />
         <Route path='/account' element={<AccountPage />} />
+        <Route path='/orders/:orderId' element={<OrderStatusPage />} />
       </Route>
 
       <Route path='*' element={<Navigate to='/' replace />} />

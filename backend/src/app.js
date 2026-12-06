@@ -3,6 +3,7 @@ import express from "express";
 import menuRouter from "./menu.routes.js";
 
 import staffOrdersRouter from "./staff-orders.routes.js";
+import orderRouter from "./order.routes.js";
 
 const app = express();
 const frontendOrigin = process.env.FRONTEND_ORIGIN;
@@ -13,5 +14,6 @@ app.get("/api/health", (_request, response) => response.json({ status: "ok" }));
 app.use("/api/vendors", menuRouter);
 
 app.use("/api/vendors", staffOrdersRouter);
+app.use("/api/orders", orderRouter);
 
 export default app;

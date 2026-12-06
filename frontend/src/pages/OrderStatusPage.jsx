@@ -1,0 +1,123 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+import { useAuth } from "../auth/AuthProvider.jsx";
+
+const statusLabels = new Map([
+  ["received", "Received"],
+  ["preparing", "Preparing"],
+  ["ready_for_pickup", "Ready for Pickup"],
+  ["collected", "Collected"],
+]);
+
+const apiBase = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+
+const requestTimeoutMs = 10_000;
+const unavailableMessage = "We couldn't load the order status. Please try again.";
+
+export function OrderStatusPage() {
+  const { orderId } = useParams();
+  const { session } = useAuth();
+
+  return (
+    <OrderDetails
+      key={`${session.user.id}/${orderId}`}
+      orderId={orderId}
+      token={session.access_token}
+    />
+  );
+}
+
+function OrderDetails({ orderId, token }) {
+  const [attempt, setAttempt] = useState(0);
+  const [responseState, setResponseState] = useState(null);
+  const result = responseState?.token === token && responseState?.attempt === attempt
+    ? responseState.result
+    : null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setResponseState(null);
+
+    const show = (result) => setResponseState({ token, attempt, result });
+    const timeout = setTimeout(() => {
+      controller.abort();
+      show({ error: unavailableMessage });
+    }, requestTimeoutMs);
+
+    async function load() {
+      try {
+        const response = await fetch(
+          `${apiBase}/api/orders/${encodeURIComponent(orderId)}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+            signal: controller.signal,
+          },
+        );
+
+        let next;
+
+        if (response.status === 403 || response.status === 404) {
+          next = { error: "We couldn't find that order." };
+        } else if (response.status === 401) {
+          next = {
+            error: "Your session could not be verified. Please sign in again.",
+          };
+        } else {
+          if (!response.ok) throw new Error("Order lookup failed");
+
+          const order = await response.json();
+          const label = statusLabels.get(order.status);
+          if (!label || order.orderId !== orderId.toLowerCase()) {
+            throw new Error("Unexpected order status response");
+          }
+
+          next = { label };
+        }
+
+        if (!controller.signal.aborted) show(next);
+      } catch {
+        if (!controller.signal.aborted) show({ error: unavailableMessage });
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    load();
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [orderId, token, attempt]);
+
+  function refresh() {
+    setAttempt((previous) => previous + 1);
+  }
+
+  return (
+    <main className='container py-4'>
+      <h1>Pickup order status</h1>
+
+      {result === null && <p role='status'>Checking order status…</p>}
+      {result?.error && <p role='alert'>{result.error}</p>}
+      {result?.label && (
+        <p role='status'>
+          Current stage: <strong>{result.label}</strong>
+        </p>
+      )}
+
+      <button
+        className='btn btn-primary'
+        type='button'
+        onClick={refresh}
+        disabled={result === null}
+      >
+        Refresh status
+      </button>
+
+      <p className='mt-3'>
+        <Link to='/account'>Back to my account</Link>
+      </p>
+    </main>
+  );
+}
