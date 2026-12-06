@@ -1,3 +1,4 @@
+import { useCart } from "../cart/CartProvider.jsx";
 import MenuItemRow from "../components/menuItemRow";
 import { fetchVendorMenu } from "../services/menuService";
 import { useEffect, useState } from "react";
@@ -7,6 +8,11 @@ import FailMenuPage from "./FailMenuPage";
 
 export default function VendorMenuPage() {
   const { vendorId } = useParams();
+  const { cart, addCartItem } = useCart();
+
+  const canAdd =
+    cart.vendorId === null ||
+    cart.vendorId === Number(vendorId);
   const [items, setItems] = useState([]);
   const [message, setMessage] = useState("Loading Menu...");
   useEffect(() => {
@@ -40,11 +46,26 @@ export default function VendorMenuPage() {
   return (
     <section>
       <h2>Menu</h2>
+
       {message && <p role='status'>{message}</p>}
-      {/*list-group-flush*/}
+
+      {!canAdd && (
+        <div className='alert alert-warning' role='alert'>
+          Your order contains items from another vendor.
+          Remove those items before adding items from this vendor.
+        </div>
+      )}
+
       <ul className='list-group list-group-flush'>
         {items.map((item) => (
-          <MenuItemRow key={item.item_no} item={item} />
+          <MenuItemRow
+            key={item.item_no}
+            item={item}
+            canAdd={canAdd}
+            onAdd={(selectedItem) =>
+              addCartItem(vendorId, selectedItem)
+            }
+          />
         ))}
       </ul>
     </section>
