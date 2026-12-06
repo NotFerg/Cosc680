@@ -14,7 +14,7 @@ Express uses the existing staging publishable key. The query filters `vendors.is
 
 ## API contract
 
-`GET /api/vendors/map` is public. Existing Vendor List, Details and Menu routes retain their response contracts. A successful request returns HTTP `200` and an array shaped like this example.
+`GET /api/vendors/map` is public. The Vendor List and Menu response bodies are unchanged. The Vendor Details response adds the fields documented in the AC2 review below. A successful map request returns HTTP `200` and an array shaped like this example.
 
 ```json
 [
@@ -53,4 +53,53 @@ Network or HTTP failures, malformed JSON, non-array responses, and non-empty arr
 ## Checks still open
 
 - **Security** — The anonymous reads and requested-field projection were verified against staging. There was no known unpublished staging fixture against which to verify RLS denial, and write permission denial was not tested against the shared database. Production grants and policies have not been verified.
-- **Accessibility** — Automated checks cover the map region, marker names and keyboard-control configuration. A full keyboard and screen reader walkthrough, focus order and contrast review remain open.
+- **Accessibility** — Automated checks cover the map region, marker names and keyboard controls. Phase C confirmed the local keyboard flow for AC2. Screen reader announcements and a full focus-order and contrast review on staging remain open.
+
+## AC2 vendor detail review
+
+**Partially verified.** The recorded criterion is that selecting a food truck marker opens the corresponding detail page with the vendor name, operating status, menu and estimated wait time. The implementation reuses the public `/vendors/:vendorId/menu` page reached through the existing marker popup and **View Menu** link. It was developed locally from staging commit `47292ee`. The previously confirmed map acceptance evidence for AC1 and AC3–AC6 is recorded above. AC2 staging acceptance is pending.
+
+| AC2 area | Local verification and remaining work |
+| --- | --- |
+| Marker and vendor identity | Anonymous map integration fixtures check marker names, link IDs, detail headings and menu items for six vendors. Confirm whether the popup and link satisfy the recorded interaction. |
+| Operating status | The detail page uses the map labels **Open**, **Closed**, **Sold Out** and **Status unavailable**. Fixture tests confirm menus remain public for published vendors in each state. |
+| Estimated wait time | Backend and browser-component fixtures cover eligible positive and zero values, missing and invalid data, a fixture-defined stale record, permission failures and timeouts. The default application shows **Estimated wait time unavailable** and leaves the estimate query disabled. |
+| Publication and recovery | The public detail and menu endpoints check the published vendor and send `Cache-Control: no-store`. A `404` from either endpoint clears the page's vendor content. An estimate failure leaves the menu usable, and a temporary detail failure leaves a successful menu visible. Tests cover stale route responses and cancellation. |
+| Final acceptance | Phase C desktop and mobile fixture acceptance passed. Final AC2 sign-off requires team confirmation of the marker interaction and wait-estimate contract, plus read-only staging acceptance against an approved current estimate. |
+
+Local regression evidence with Node 24.23.0 includes 164 frontend tests, 51 backend tests, four additional staff workflow tests, a production build and `git diff --check`. The HTTP smoke check exercised the production frontend bundle against the isolated fixture server over localhost and the LAN address. It checked the default unavailable label's API input, the seven estimate scenarios, unpublished vendor denial and independent menu loading during a detail failure.
+
+Before the final test-only changes, three concurrent frontend suite runs reproduced a loading-state timing failure in the map integration test. The test now waits for the lazy route and fixture updates within React's `act()`. The staff preview test also flushes the simulated detail retry before checking the heading. Three concurrent suite runs then passed all 164 tests each. The staff retry timeout reported in Phase B did not recur during the Phase C investigation. The assertions and timeout settings were retained.
+
+### Phase C manual acceptance evidence
+
+The task owner confirmed **16 of 16 cases passed** on the isolated local preview across desktop and mobile. The confirmation supplied the case IDs and the coverage areas for the suite.
+
+| Case | Result | Case | Result |
+| --- | --- | --- | --- |
+| TC01 | PASS | TC09 | PASS |
+| TC02 | PASS | TC10 | PASS |
+| TC03 | PASS | TC11 | PASS |
+| TC04 | PASS | TC12 | PASS |
+| TC05 | PASS | TC13 | PASS |
+| TC06 | PASS | TC14 | PASS |
+| TC07 | PASS | TC15 | PASS |
+| TC08 | PASS | TC16 | PASS |
+
+The suite covered desktop and mobile usability, map-to-vendor navigation, public access, keyboard interaction, positive and zero-minute estimates, missing and stale estimates, permission errors, timeout recovery, unpublished vendor denial and the default **Estimated wait time unavailable** behaviour. The preview supplied the estimate data and fault scenarios. The earlier staging checks below established the observed schema and permission baseline. Staging has yet to verify this implementation or the display of a team-approved current estimate.
+
+`GET /api/vendors/:vendorId` retains its existing fields and adds nullable `status` and `estimatedWaitMinutes`. `status` uses `open`, `closed`, `sold_out` or `null`. `estimatedWaitMinutes` is `null` with the default reader. The fixture-only reader accepts a non-negative integer with a valid timestamp and an explicitly supplied eligibility rule. Zero is displayed as **Estimated wait: 0 minutes**. Raw timestamps stay out of the public Express response. The menu endpoint performs its own published-vendor check and does not query estimates.
+
+### Wait-estimate source and permissions
+
+The task owner verified that staging `public.wait_estimates` has a `vendor_id` primary key and foreign key to `vendors(id)`, non-negative integer `minutes`, and a non-null `updated_at` timestamp defaulting to `now()` at insertion. The two observed rows were timestamped 24 November 2026 and may be seed data. Staging has RLS enabled and an authenticated SELECT policy. The task owner found no effective SELECT grant for either public role and no database function directly referencing the table.
+
+The public Express routes use the configured Supabase publishable client. A local HTTP fixture checked the outgoing anonymous key and confirmed that an incoming user bearer token is not forwarded. Isolated PostgreSQL tests verify the `anon` role separately. The hosted configuration was not exercised by Phase B tests.
+
+The SQL files in `backend/sql/proposals/` are approval-gated. The proposal grants only `vendor_id`, `minutes` and `updated_at` SELECT to `anon`, with RLS limiting rows to published vendors. The authenticated policy and privileges remain unchanged. In a throwaway PostgreSQL 16 database named `ac2_permissions_test`, `backend/test/fixtures/wait-estimates-permissions.sql` applies and rolls back the proposal, verifies both fixture estimates including zero, confirms the unpublished row stays hidden and checks revocation when a vendor is unpublished. It also verifies the permissions baseline and post-rollback SELECT denial. No shared database changes are required for this test.
+
+If the table is exposed via PostgREST, the proposed grants allow anonymous access to the raw projected columns for published vendors, including stale rows. Before applying the proposal, confirm the producer, the freshness and timestamp update contract, the treatment of Closed and Sold Out vendors, and the public visibility of the projected fields. If raw data must remain private, agree on a restricted read surface before enabling numerical estimates. Record approval separately for the application change and the database migration.
+
+### Cart and checkout integration
+
+The final remote check found staging still at `47292ee`. Draft [MR !32](https://eng-git.canterbury.ac.nz/cosc680-2026/team-2/-/merge_requests/32) remained at `f02f857` with no changed-file overlap. A three-way check against `origin/main` at `582be7e` found the existing conflicts in `VendorMenuPage.jsx` and `menuService.js` from cart integration. The [MR !35](https://eng-git.canterbury.ac.nz/cosc680-2026/team-2/-/merge_requests/35) patch at `a77c79a` covers cart review and pricing. A throwaway snapshot that retained the cart provider, single-vendor guard, menu item actions and `fetchVendors()` passed 14 tests across cart state, order-submission feedback and the menu-to-cart flow. Checkout submission still needs an integrated browser entry point. Verify the combined workflow when the required changes reach staging.
