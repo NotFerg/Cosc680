@@ -1,5 +1,14 @@
 import { NavLink } from "react-router";
+import { useCart } from "../cart/CartProvider.jsx";
+
 export default function Navbar({}) {
+  const { cart } = useCart();
+
+  const itemCount = cart.items.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+
   return (
     <>
       <nav className='navbar navbar-expand-lg bg-body-tertiary'>
@@ -28,6 +37,11 @@ export default function Navbar({}) {
               <li className='nav-item'>
                 <NavLink className='nav-link' to='/vendors'>
                   Vendors
+                </NavLink>
+              </li>
+              <li className='nav-item'>
+                <NavLink className='nav-link' to='/cart'>
+                  Cart ({itemCount})
                 </NavLink>
               </li>
             </ul>

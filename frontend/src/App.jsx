@@ -10,6 +10,8 @@ import VendorsPage from "./pages/VendorsPage.jsx";
 import VendorOrdersPage from "./features/staff-orders/VendorOrdersPage.jsx";
 import Navbar from "./components/Navbar.jsx";
 import { OrderStatusPage } from "./pages/OrderStatusPage.jsx";
+import CartPage from "./pages/CartPage.jsx";
+import { CartProvider } from "./cart/CartProvider.jsx";
 
 const StaffOrdersPreview = import.meta.env.DEV
   ? lazy(() => import("./features/staff-orders/StaffOrdersPreview.jsx"))
@@ -17,7 +19,7 @@ const StaffOrdersPreview = import.meta.env.DEV
 
 export default function App() {
   return (
-    <>
+    <CartProvider>
       <Navbar />
       <Routes>
         <Route path='/' element={<HomePage />} />
@@ -25,6 +27,7 @@ export default function App() {
         <Route path='/signup' element={<LoginPage key='signup' signingUp />} />
         <Route path='/vendors' element={<VendorsPage />} />
         <Route path='/vendors/:vendorId/menu' element={<VendorMenuPage />} />
+        <Route path='/cart' element={<CartPage />} />
         {StaffOrdersPreview && (
           <Route
             path='/preview/staff-orders'
@@ -42,6 +45,6 @@ export default function App() {
         </Route>
         <Route path='*' element={<Navigate to='/' replace />} />
       </Routes>
-    </>
+    </CartProvider>
   );
 }
