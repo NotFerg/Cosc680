@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import StaffOrdersPreview from './StaffOrdersPreview.jsx'
 
 import StaffOrderWorkspace from './StaffOrderWorkspace.jsx'
@@ -191,7 +191,7 @@ it('lets staff replay preview failures and recover using the regular controls', 
   click(/Order 103/)
   await screen.findByText('Could not load order details.')
   expect(screen.queryByText('Please label the customized burger.')).toBeNull()
-  click('Retry details')
+  await act(async () => { click('Retry details') })
   await screen.findByRole('heading', { name: 'Order 103' })
   expect(screen.getByText('Please label the customized burger.')).toBeTruthy()
   click(/Order 101/)
