@@ -23,10 +23,6 @@ import CartPage from "./pages/CartPage.jsx";
 import { CartProvider } from "./cart/CartProvider.jsx";
 import { OrderConfirmationPage } from "./pages/OrderConfirmationPage.jsx";
 
-const StaffOrdersPreview = import.meta.env.DEV
-  ? lazy(() => import("./features/staff-orders/StaffOrdersPreview.jsx"))
-  : null;
-
 export default function App() {
   return (
     <CartProvider>
