@@ -12,6 +12,7 @@ import {
 
 import {
   cleanup,
+  act,
   fireEvent,
   render,
   screen,
@@ -30,6 +31,7 @@ vi.mock('./lib/supabase.js', () => ({
       getSession: vi.fn(),
       onAuthStateChange: vi.fn(),
       signInWithPassword: vi.fn(),
+      signUp: vi.fn(),
     },
   },
 }))
@@ -93,6 +95,44 @@ function submitLogin() {
     screen.getByRole('button', { name: 'Log in' }),
   )
 }
+
+describe('Customer signup', () => {
+  const user = { id: 'auth-user-1', email: 'customer@example.com' }
+
+  async function submitSignup() {
+    await renderLogin()
+    fireEvent.click(screen.getByRole('link', { name: 'Create an account' }))
+    fireEvent.change(screen.getByLabelText('Display name'), { target: { value: '  Hana  ' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: user.email } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-password' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+  }
+
+  it('sends the display name and shows the confirmation step when there is no session', async () => {
+    supabase.auth.signUp.mockResolvedValue({ data: { user, session: null }, error: null })
+    await submitSignup()
+    await screen.findByRole('heading', { name: 'Check your email' })
+    expect(supabase.auth.signUp).toHaveBeenCalledWith({
+      email: user.email,
+      password: 'test-password',
+      options: {
+        data: { display_name: 'Hana' },
+        emailRedirectTo: new URL('/account', window.location.origin).href,
+      },
+    })
+    fireEvent.click(screen.getByRole('link', { name: 'Log in' }))
+    await screen.findByRole('heading', { name: 'Log in to ChowChurch' })
+  })
+
+  it('opens the account when Auth issues a session immediately', async () => {
+    const session = { user, access_token: 'test-token', expires_at: Date.now() / 1000 + 3600 }
+    supabase.auth.signUp.mockResolvedValue({ data: { user, session }, error: null })
+    await submitSignup()
+    const [onAuthChange] = supabase.auth.onAuthStateChange.mock.calls[0]
+    await act(async () => onAuthChange('SIGNED_IN', session))
+    await screen.findByRole('heading', { name: 'Welcome to ChowChurch' })
+  })
+})
 
 describe('Authentication error integration', () => {
   it.each([

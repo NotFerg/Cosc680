@@ -9,6 +9,12 @@ const AUTH_ERROR_MESSAGES = Object.freeze({
     'Sign-in could not be completed. Please try again.',
   SIGN_OUT_FAILED:
     'Sign-out could not be completed. Please try again.',
+  SIGN_UP_FAILED:
+    'Could not create an account. Try again, or log in if you already have one.',
+  DISPLAY_NAME_REQUIRED:
+    'Enter a display name.',
+  WEAK_PASSWORD:
+    'Choose a stronger password and try again.',
 })
 
 export class AuthenticationError extends Error {
@@ -101,6 +107,34 @@ export async function signInWithEmail(client, email, password) {
   }
 }
 
+
+export async function signUpCustomer(client, email, password, displayName) {
+  const name = displayName?.trim()
+  if (!name) throw new AuthenticationError('DISPLAY_NAME_REQUIRED')
+
+  let result
+  try {
+    result = await client.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: { display_name: name },
+        emailRedirectTo: new URL('/account', window.location.origin).href,
+      },
+    })
+  } catch {
+    throw new AuthenticationError('SIGN_UP_FAILED')
+  }
+
+  if (result?.error?.code === 'weak_password') {
+    throw new AuthenticationError('WEAK_PASSWORD')
+  }
+  if (result?.error || !result?.data?.user?.id) {
+    throw new AuthenticationError('SIGN_UP_FAILED')
+  }
+
+  return { needsEmailConfirmation: !result.data.session }
+}
 
 export async function signOut(client) {
   if (typeof client?.auth?.signOut !== 'function') {

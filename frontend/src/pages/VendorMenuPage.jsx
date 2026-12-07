@@ -1,6 +1,11 @@
+import { useCart } from "../cart/CartProvider.jsx";
 import MenuItemRow from "../components/menuItemRow";
 import { getFoodTruckStatus } from "../components/foodTruckStatuses.js";
-import { fetchVendorDetails, fetchVendorMenu, VendorUnavailableError } from "../services/menuService";
+import {
+  fetchVendorDetails,
+  fetchVendorMenu,
+  VendorUnavailableError,
+} from "../services/menuService";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 
@@ -12,6 +17,12 @@ export default function VendorMenuPage() {
 function VendorMenu({ vendorId }) {
   const [details, setDetails] = useState(undefined);
   const [unavailable, setUnavailable] = useState(false);
+  const { cart, addCartItem, isCartLocked, isSubmitting } = useCart();
+
+  const isSameVendor =
+    cart.vendorId === null || cart.vendorId === Number(vendorId);
+
+  const canAdd = isSameVendor && !isCartLocked;
   const [items, setItems] = useState([]);
   const [menuMessage, setMenuMessage] = useState("Loading Menu...");
 
@@ -29,16 +40,24 @@ function VendorMenu({ vendorId }) {
       showMessage();
     }
 
-    fetchVendorDetails(vendorId, signal).then((vendor) => {
-      if (signal.aborted) return;
-      setDetails(vendor);
-    }).catch((error) => handleFailure(error, () => setDetails(null)));
+    fetchVendorDetails(vendorId, signal)
+      .then((vendor) => {
+        if (signal.aborted) return;
+        setDetails(vendor);
+      })
+      .catch((error) => handleFailure(error, () => setDetails(null)));
 
-    fetchVendorMenu(vendorId, signal).then((menu) => {
-      if (signal.aborted) return;
-      setItems(menu);
-      setMenuMessage(menu.length === 0 ? "No menu items yet." : "");
-    }).catch((error) => handleFailure(error, () => setMenuMessage("Could not load this menu. Please try again.")));
+    fetchVendorMenu(vendorId, signal)
+      .then((menu) => {
+        if (signal.aborted) return;
+        setItems(menu);
+        setMenuMessage(menu.length === 0 ? "No menu items yet." : "");
+      })
+      .catch((error) =>
+        handleFailure(error, () =>
+          setMenuMessage("Could not load this menu. Please try again."),
+        ),
+      );
 
     return () => controller.abort();
   }, [vendorId]);
@@ -53,27 +72,57 @@ function VendorMenu({ vendorId }) {
   }
 
   const waitMinutes = details?.estimatedWaitMinutes;
-  const waitLabel = Number.isSafeInteger(waitMinutes) && waitMinutes >= 0
-    ? `Estimated wait: ${waitMinutes} ${waitMinutes === 1 ? "minute" : "minutes"}`
-    : "Estimated wait time unavailable";
+  const waitLabel =
+    Number.isSafeInteger(waitMinutes) && waitMinutes >= 0
+      ? `Estimated wait: ${waitMinutes} ${waitMinutes === 1 ? "minute" : "minutes"}`
+      : "Estimated wait time unavailable";
 
   return (
     <section>
       <header className='mb-3'>
         <h1 className='text-break'>{details?.name ?? "Vendor details"}</h1>
-        {details === undefined ? <p role='status'>Loading vendor details…</p> : (
+        {details === undefined ? (
+          <p role='status'>Loading vendor details…</p>
+        ) : (
           <>
-            {details === null && <p role='status'>Could not load vendor details.</p>}
-            <p className='mb-1'>Operating status: {getFoodTruckStatus(details?.status).label}</p>
+            {details === null && (
+              <p role='status'>Could not load vendor details.</p>
+            )}
+            <p className='mb-1'>
+              Operating status: {getFoodTruckStatus(details?.status).label}
+            </p>
             <p className='mb-0'>{waitLabel}</p>
           </>
         )}
       </header>
       <h2>Menu</h2>
+
+      {message && <p role='status'>{message}</p>}
+
+      {!isSameVendor && !isCartLocked && (
+        <div className='alert alert-warning' role='alert'>
+          Your order contains items from another vendor. Remove those items
+          before adding items from this vendor.
+        </div>
+      )}
+
+      {isCartLocked && (
+        <div className='alert alert-warning' role='alert'>
+          {isSubmitting
+            ? "Your order is being submitted. Please wait."
+            : "Your previous order outcome is uncertain. Please check your order before adding more items."}
+        </div>
+      )}
+
       {menuMessage && <p role='status'>{menuMessage}</p>}
       <ul className='list-group list-group-flush'>
         {items.map((item) => (
-          <MenuItemRow key={item.item_no} item={item} />
+          <MenuItemRow
+            key={item.item_no}
+            item={item}
+            canAdd={canAdd}
+            onAdd={(selectedItem) => addCartItem(vendorId, selectedItem)}
+          />
         ))}
       </ul>
     </section>
