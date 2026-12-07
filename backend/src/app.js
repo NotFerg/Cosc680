@@ -7,6 +7,9 @@ import orderRouter from "./order.routes.js";
 import staffOrdersRouter from "./staff-orders.routes.js";
 import orderRouter from "./order.routes.js";
 
+import staffOrdersRouter from "./staff-orders.routes.js";
+import orderRouter from "./order.routes.js";
+
 const app = express();
 const frontendOrigin = process.env.FRONTEND_ORIGIN;
 
@@ -22,6 +25,9 @@ app.use("/api/vendors", menuRouter);
 app.use("/api/vendors", staffOrdersRouter);
 
 app.use("/api/orders", express.json(), orderRouter);
+
+app.use("/api/vendors", staffOrdersRouter);
+app.use("/api/orders", orderRouter);
 
 app.use("/api/vendors", staffOrdersRouter);
 app.use("/api/orders", orderRouter);
