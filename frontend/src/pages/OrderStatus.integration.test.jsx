@@ -1,0 +1,203 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, useNavigate } from "react-router";
+import { afterAll, afterEach, expect, it, vi } from "vitest";
+import App from "../App.jsx";
+import { AuthProvider } from "../auth/AuthProvider.jsx";
+
+// OrderStatusPage reads the API base URL during module initialization.
+vi.hoisted(() => {
+  vi.stubEnv("VITE_API_BASE_URL", "");
+});
+
+const firstOrder = "00000000-0000-4000-8000-000000000101";
+const secondOrder = "00000000-0000-4000-8000-000000000102";
+const statusResponse = (orderId, status) => Response.json({ orderId, status });
+const message = "We couldn't load the order status. Please try again.";
+
+function session(token = "fixture-token-a", user = "fixture-customer-a") {
+  return {
+    access_token: token,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: { id: user, email: user + "@example.test" },
+  };
+}
+
+function TestNavigation() {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate("/orders/" + secondOrder)}>Open second order</button>;
+}
+
+function renderStatus(fetchOrders, initialSession = session(), path = "/orders/" + firstOrder) {
+  let listener;
+  const client = {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session: initialSession }, error: null }),
+      onAuthStateChange: vi.fn(callback => {
+        listener = callback;
+        return { data: { subscription: { unsubscribe: vi.fn() } } };
+      }),
+    },
+  };
+  vi.stubGlobal("fetch", fetchOrders);
+  const view = render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider client={client}>
+        <App />
+        <TestNavigation />
+      </AuthProvider>
+    </MemoryRouter>,
+  );
+  return { ...view, emit: (event, next) => act(() => listener(event, next)) };
+}
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+afterAll(() => vi.unstubAllEnvs());
+
+it("asks a visitor to sign in before fetching and then opens the original order", async () => {
+  const fetchOrders = vi.fn().mockResolvedValue(statusResponse(firstOrder, "received"));
+  const view = renderStatus(fetchOrders, null);
+  await screen.findByRole("heading", { name: "Log in to ChowChurch" });
+  expect(fetchOrders).not.toHaveBeenCalled();
+
+  view.emit("SIGNED_IN", session());
+  expect(await screen.findByText("Received")).toBeTruthy();
+  expect(fetchOrders).toHaveBeenCalledWith("/api/orders/" + firstOrder, {
+    headers: { Authorization: "Bearer fixture-token-a" },
+    cache: "no-store",
+    signal: expect.any(AbortSignal),
+  });
+});
+
+it("loads all four states and reads the latest data on refresh and page remount", async () => {
+  const fetchOrders = vi.fn()
+    .mockResolvedValueOnce(statusResponse(firstOrder, "received"))
+    .mockResolvedValueOnce(statusResponse(firstOrder, "preparing"))
+    .mockResolvedValueOnce(statusResponse(firstOrder, "ready_for_pickup"))
+    .mockResolvedValueOnce(statusResponse(firstOrder, "collected"));
+  const view = renderStatus(fetchOrders);
+  for (const label of ["Received", "Preparing", "Ready for Pickup"]) {
+    expect(await screen.findByText(label)).toBeTruthy();
+    if (label !== "Ready for Pickup") fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
+  }
+  view.unmount();
+  renderStatus(fetchOrders);
+  expect(await screen.findByText("Collected")).toBeTruthy();
+  expect(fetchOrders).toHaveBeenCalledTimes(4);
+  expect(fetchOrders.mock.calls.every(([, options]) => options.cache === "no-store")).toBe(true);
+});
+
+it.each([403, 404])("shows the same safe message on HTTP %s", async (status) => {
+  renderStatus(vi.fn().mockResolvedValue(Response.json({ message: "private upstream detail" }, { status })));
+  expect((await screen.findByRole("alert")).textContent).toBe("We couldn't find that order.");
+  expect(screen.queryByText("private upstream detail")).toBeNull();
+  expect(screen.queryByText("Current stage:")).toBeNull();
+});
+
+it.each([
+  ["network", () => Promise.reject(new TypeError("private network detail"))],
+  ["HTTP", () => Promise.resolve(new Response(null, { status: 503 }))],
+  ["unknown status", () => Promise.resolve(statusResponse(firstOrder, "pending"))],
+  ["wrong order ID", () => Promise.resolve(statusResponse(secondOrder, "collected"))],
+])("clears the previous status on %s failure and can recover", async (_reason, failure) => {
+  const fetchOrders = vi.fn()
+    .mockResolvedValueOnce(statusResponse(firstOrder, "received"))
+    .mockImplementationOnce(failure)
+    .mockResolvedValueOnce(statusResponse(firstOrder, "preparing"));
+  renderStatus(fetchOrders);
+  await screen.findByText("Received");
+  fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
+  expect((await screen.findByRole("alert")).textContent).toBe(message);
+  expect(screen.queryByText("Received")).toBeNull();
+  expect(screen.queryByText("Collected")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
+  expect(await screen.findByText("Preparing")).toBeTruthy();
+});
+
+it("times out after ten seconds, aborts the request, and ignores a late response after recovery", async () => {
+  vi.useFakeTimers();
+  const pending = Promise.withResolvers();
+  const fetchOrders = vi.fn()
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce(statusResponse(firstOrder, "preparing"));
+  await act(async () => renderStatus(fetchOrders));
+  const signal = fetchOrders.mock.calls[0][1].signal;
+  await act(() => vi.advanceTimersByTimeAsync(9999));
+  expect(screen.getByText("Checking order status…")).toBeTruthy();
+  expect(signal.aborted).toBe(false);
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(signal.aborted).toBe(true);
+  expect(screen.getByRole("alert").textContent).toBe(message);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Refresh status" })));
+  await act(async () => pending.resolve(statusResponse(firstOrder, "collected")));
+  await act(() => vi.advanceTimersByTimeAsync(10000));
+  expect(screen.getByText("Preparing")).toBeTruthy();
+  expect(screen.queryByText("Collected")).toBeNull();
+  expect(fetchOrders.mock.calls[1][1].signal.aborted).toBe(false);
+});
+
+it("cancels on order ID, token and identity changes and disregards stale results", async () => {
+  const oldOrder = Promise.withResolvers();
+  const oldToken = Promise.withResolvers();
+  const oldUser = Promise.withResolvers();
+  const fetchOrders = vi.fn()
+    .mockReturnValueOnce(oldOrder.promise)
+    .mockReturnValueOnce(oldToken.promise)
+    .mockReturnValueOnce(oldUser.promise)
+    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+  const view = renderStatus(fetchOrders);
+  await screen.findByText("Checking order status…");
+  fireEvent.click(screen.getByRole("button", { name: "Open second order" }));
+  expect(fetchOrders.mock.calls[0][1].signal.aborted).toBe(true);
+  expect(fetchOrders.mock.calls[1][0]).toBe("/api/orders/" + secondOrder);
+  view.emit("TOKEN_REFRESHED", session("fixture-token-a2"));
+  expect(fetchOrders.mock.calls[1][1].signal.aborted).toBe(true);
+  expect(fetchOrders.mock.calls[2][1].headers.Authorization).toBe("Bearer fixture-token-a2");
+  view.emit("SIGNED_IN", session("fixture-token-b", "fixture-customer-b"));
+  expect(fetchOrders.mock.calls[2][1].signal.aborted).toBe(true);
+  expect(fetchOrders.mock.calls[3][1].headers.Authorization).toBe("Bearer fixture-token-b");
+  await screen.findByRole("alert");
+  await act(async () => {
+    oldOrder.resolve(statusResponse(firstOrder, "received"));
+    oldToken.resolve(statusResponse(secondOrder, "preparing"));
+    oldUser.resolve(statusResponse(secondOrder, "collected"));
+  });
+  expect(screen.getByRole("alert").textContent).toBe("We couldn't find that order.");
+  expect(screen.queryByText("Current stage:")).toBeNull();
+});
+
+it("clears a displayed status when a refreshed session is rejected", async () => {
+  const current = Promise.withResolvers();
+  const fetchOrders = vi.fn()
+    .mockResolvedValueOnce(statusResponse(firstOrder, "received"))
+    .mockReturnValueOnce(current.promise);
+  const view = renderStatus(fetchOrders);
+  await screen.findByText("Received");
+
+  view.emit("TOKEN_REFRESHED", session("fixture-token-rejected"));
+  expect(screen.queryByText("Received")).toBeNull();
+  expect(screen.getByText("Checking order status…")).toBeTruthy();
+  await act(async () => current.resolve(new Response(null, { status: 401 })));
+  expect(screen.getByRole("alert").textContent).toBe("Your session could not be verified. Please sign in again.");
+  expect(screen.queryByText("Current stage:")).toBeNull();
+});
+
+it("sign-out cancels the outstanding read and clears its timer", async () => {
+  vi.useFakeTimers();
+  const fetchOrders = vi.fn(() => new Promise(() => {}));
+  let view;
+  await act(async () => { view = renderStatus(fetchOrders); });
+  const signal = fetchOrders.mock.calls[0][1].signal;
+  view.emit("SIGNED_OUT", null);
+  expect(signal.aborted).toBe(true);
+  expect(screen.getByRole("heading", { name: "Log in to ChowChurch" })).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(10000));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(fetchOrders).toHaveBeenCalledOnce();
+});

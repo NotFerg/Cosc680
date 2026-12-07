@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate, useLocation } from "react-router";
+import { Navigate } from "react-router";
 
 import {
   AuthenticationError,
