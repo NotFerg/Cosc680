@@ -97,7 +97,7 @@ function VendorMenu({ vendorId }) {
       </header>
       <h2>Menu</h2>
 
-      {message && <p role='status'>{message}</p>}
+      {/* {message && <p role='status'>{message}</p>} */}
 
       {!isSameVendor && !isCartLocked && (
         <div className='alert alert-warning' role='alert'>

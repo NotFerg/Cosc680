@@ -16,9 +16,7 @@ const StaffOrdersPreview = import.meta.env.DEV
 
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
 import VendorsPage from "./pages/VendorsPage.jsx";
-import VendorOrdersPage from "./features/staff-orders/VendorOrdersPage.jsx";
 import Navbar from "./components/Navbar.jsx";
-import { OrderStatusPage } from "./pages/OrderStatusPage.jsx";
 import CartPage from "./pages/CartPage.jsx";
 import { CartProvider } from "./cart/CartProvider.jsx";
 import { OrderConfirmationPage } from "./pages/OrderConfirmationPage.jsx";

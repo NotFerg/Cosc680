@@ -53,20 +53,3 @@ export async function fetchVendors() {
   return response.json();
 }
 
-export async function fetchVendorDetails(vendorId, signal) {
-  const details = await fetchVendorResource(vendorId, "", signal);
-  if (
-    details?.id !== Number(vendorId) ||
-    typeof details.name !== "string" ||
-    !details.name.trim()
-  ) {
-    throw new Error("Invalid vendor details response.");
-  }
-  return details;
-}
-
-export async function fetchVendorMenu(vendorId, signal) {
-  const menu = await fetchVendorResource(vendorId, "/menu", signal);
-  if (!Array.isArray(menu)) throw new Error("Invalid vendor menu response.");
-  return menu;
-}
