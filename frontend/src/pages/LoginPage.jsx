@@ -42,12 +42,14 @@ export function LoginPage({ signingUp = false }) {
     try {
       const email = fields.get("email");
       const password = fields.get("password");
+      const phoneNumber = fields.get("phoneNumber");
       if (signingUp) {
         const result = await signUpCustomer(
           supabase,
           email,
           password,
           fields.get("displayName"),
+          phoneNumber,
         );
         setNeedsConfirmation(result.needsEmailConfirmation);
       } else {
@@ -141,6 +143,19 @@ export function LoginPage({ signingUp = false }) {
           />
         </p>
 
+        {signingUp && (
+          <p>
+            <label htmlFor='phoneNumber'>Phone Number</label>
+            <br />
+            <input
+              id='phoneNumber'
+              name='phoneNumber'
+              type='tel'
+              autoComplete='tel'
+              required
+            />
+          </p>
+        )}
         <button type='submit' disabled={isSubmitting}>
           {signingUp
             ? isSubmitting
