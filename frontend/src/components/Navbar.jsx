@@ -15,7 +15,7 @@ export default function Navbar({}) {
   return (
     <>
       <nav
-        className='navbar navbar-expand-lg '
+        className='navbar navbar-expand-lg fixed-bottom'
         style={{ backgroundColor: "#F84E37" }}
       >
         <div className='container-fluid'>

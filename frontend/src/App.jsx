@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 
 import { ProtectedRoute } from "./auth/ProtectedRoute.jsx";
 import VendorMenuPage from "./pages/VendorMenuPage.jsx";
@@ -24,9 +24,13 @@ import { RegisterPage } from "./pages/RegisterPage.jsx";
 import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
 
 export default function App() {
+  const { pathname } = useLocation();
+  const showNavbar = !["/", "/login", "/signup", "/reset-password"].includes(
+    pathname,
+  );
   return (
     <CartProvider>
-      <Navbar />
+      {showNavbar && <Navbar />}
       <Routes>
         <Route path='/' element={<HomePage />} />
         <Route

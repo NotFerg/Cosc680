@@ -83,7 +83,9 @@ export function LoginPage() {
           required
         />
         <p className='text-center'>
-          <Link to='/reset-password'>Forgot password?</Link>
+          <Link to='/reset-password' className='text-black'>
+            Forgot password?
+          </Link>
         </p>
         <button
           type='submit'
@@ -97,7 +99,7 @@ export function LoginPage() {
 
       <p className='text-center'>
         Dont have an account?{" "}
-        <Link to='/signup' state={{ returnTo }}>
+        <Link to='/signup' state={{ returnTo }} className='text-black'>
           Register
         </Link>
       </p>
