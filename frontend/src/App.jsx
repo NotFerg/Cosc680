@@ -20,6 +20,7 @@ import Navbar from "./components/Navbar.jsx";
 import CartPage from "./pages/CartPage.jsx";
 import { CartProvider } from "./cart/CartProvider.jsx";
 import { OrderConfirmationPage } from "./pages/OrderConfirmationPage.jsx";
+import { RegisterPage } from "./pages/RegisterPage.jsx";
 
 export default function App() {
   return (
@@ -36,7 +37,7 @@ export default function App() {
           }
         />
         <Route path='/login' element={<LoginPage />} />
-        <Route path='/signup' element={<LoginPage key='signup' signingUp />} />
+        <Route path='/signup' element={<RegisterPage />} />
         <Route path='/vendors' element={<VendorsPage />} />
         <Route path='/vendors/:vendorId/menu' element={<VendorMenuPage />} />
         <Route path='/cart' element={<CartPage />} />

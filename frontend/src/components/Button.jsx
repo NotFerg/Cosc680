@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import "./Button.css";
-export default function Navbar({ text, link }) {
+export default function Button({ text, link }) {
   return (
     <Link
       type='button'

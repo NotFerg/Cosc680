@@ -99,14 +99,22 @@ function submitLogin() {
 describe('Customer signup', () => {
   const user = { id: 'auth-user-1', email: 'customer@example.com' }
 
-  async function submitSignup() {
+  async function submitSignup(confirmPassword = 'test-password') {
     await renderLogin()
     fireEvent.click(screen.getByRole('link', { name: 'Create an account' }))
-    fireEvent.change(screen.getByLabelText('Display name'), { target: { value: '  Hana  ' } })
+    fireEvent.change(await screen.findByLabelText('Display name'), { target: { value: '  Hana  ' } })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: user.email } })
+    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '0211234567' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-password' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: confirmPassword } })
+    fireEvent.click(screen.getByRole('button', { name: 'Register' }))
   }
+
+  it('stops signup when the passwords differ', async () => {
+    await submitSignup('different-password')
+    await screen.findByText('Passwords do not match. Please enter them again.')
+    expect(supabase.auth.signUp).not.toHaveBeenCalled()
+  })
 
   it('sends the display name and shows the confirmation step when there is no session', async () => {
     supabase.auth.signUp.mockResolvedValue({ data: { user, session: null }, error: null })
@@ -116,7 +124,7 @@ describe('Customer signup', () => {
       email: user.email,
       password: 'test-password',
       options: {
-        data: { display_name: 'Hana' },
+        data: { display_name: 'Hana', phone: '0211234567' },
         emailRedirectTo: new URL('/account', window.location.origin).href,
       },
     })
