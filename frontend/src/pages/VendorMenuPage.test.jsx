@@ -3,6 +3,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
+import { AuthProvider } from "../auth/AuthProvider.jsx";
+import { CartProvider } from "../cart/CartProvider.jsx";
 import VendorMenuPage from "./VendorMenuPage.jsx";
 
 const central = { id: 101, name: "Central Truck", status: "open" };
@@ -20,8 +22,12 @@ function renderPublicMenu(respond) {
   vi.stubGlobal("fetch", fetch);
   render(
     <MemoryRouter initialEntries={["/vendors/101/menu"]}>
-      <Link to="/vendors/102/menu">Other vendor</Link>
-      <Routes><Route path="/vendors/:vendorId/menu" element={<VendorMenuPage />} /></Routes>
+      <AuthProvider client={null}>
+        <CartProvider>
+          <Link to="/vendors/102/menu">Other vendor</Link>
+          <Routes><Route path="/vendors/:vendorId/menu" element={<VendorMenuPage />} /></Routes>
+        </CartProvider>
+      </AuthProvider>
     </MemoryRouter>,
   );
   return fetch;
