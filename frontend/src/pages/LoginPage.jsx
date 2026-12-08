@@ -60,8 +60,9 @@ export function LoginPage() {
   }
 
   return (
-    <main>
+    <div className='container py-3'>
       <h1
+        className='text-center'
         style={{ fontFamily: '"Bagel Fat One", sans-serif', fontWeight: 400 }}
       >
         Log In
@@ -81,19 +82,25 @@ export function LoginPage() {
           autoComplete='current-password'
           required
         />
+        <p className='text-center'>
+          <Link to='/reset-password'>Forgot password?</Link>
+        </p>
         <button
           type='submit'
-          className='btn btn-lg chow-button'
+          className='btn btn-lg chow-button mt-3 d-block mx-auto'
           disabled={isSubmitting}
         >
           {isSubmitting ? "Logging in…" : "Log in"}
         </button>
         <p role='status'>{message}</p>
       </form>
-      <Link to='/reset-password'>Forgot password?</Link>
-      <Link to='/signup' state={{ returnTo }}>
-        Create an account
-      </Link>
-    </main>
+
+      <p className='text-center'>
+        Dont have an account?{" "}
+        <Link to='/signup' state={{ returnTo }}>
+          Register
+        </Link>
+      </p>
+    </div>
   );
 }

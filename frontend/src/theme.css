@@ -1,0 +1,7 @@
+:root {
+  --chow-cream: #fff9eb;
+}
+
+body {
+  background-color: var(--chow-cream);
+}

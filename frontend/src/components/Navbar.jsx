@@ -14,7 +14,10 @@ export default function Navbar({}) {
 
   return (
     <>
-      <nav className='navbar navbar-expand-lg bg-body-tertiary'>
+      <nav
+        className='navbar navbar-expand-lg '
+        style={{ backgroundColor: "#F84E37" }}
+      >
         <div className='container-fluid'>
           <NavLink className='navbar-brand' to='/'>
             ChowChurch
@@ -41,6 +44,12 @@ export default function Navbar({}) {
               <li className='nav-item'>
                 <NavLink className='nav-link' to='/vendors'>
                   Vendors
+                </NavLink>
+              </li>
+
+              <li className='nav-item'>
+                <NavLink className='nav-link' to='/map'>
+                  Map
                 </NavLink>
               </li>
 

@@ -49,8 +49,9 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main>
+    <div className='container py-3'>
       <h1
+        className='text-center'
         style={{ fontFamily: '"Bagel Fat One", sans-serif', fontWeight: 400 }}
       >
         Reset Password
@@ -77,13 +78,13 @@ export default function ResetPasswordPage() {
         )}
         <button
           type='submit'
-          className='btn btn-lg chow-button'
+          className='btn btn-lg chow-button d-block mx-auto'
           disabled={isSubmitting || status === "loading"}
         >
           {isPasswordRecovery ? "Reset password" : "Send reset link"}
         </button>
         <p role='status'>{message}</p>
       </form>
-    </main>
+    </div>
   );
 }

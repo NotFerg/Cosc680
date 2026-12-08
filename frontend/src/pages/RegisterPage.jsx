@@ -5,7 +5,10 @@ import { useAuth } from "../auth/AuthProvider.jsx";
 import { useAuthReturnTo } from "../auth/useAuthReturnTo.js";
 import TextField from "../components/TextField.jsx";
 import { supabase } from "../lib/supabase.js";
-import { AuthenticationError, signUpCustomer } from "../services/authService.js";
+import {
+  AuthenticationError,
+  signUpCustomer,
+} from "../services/authService.js";
 
 export function RegisterPage() {
   const { status } = useAuth();
@@ -82,14 +85,17 @@ export function RegisterPage() {
   }
 
   return (
-    <main>
-      <h1 style={{ fontFamily: '"Bagel Fat One", sans-serif', fontWeight: 400 }}>
+    <div className='container py-3'>
+      <h1
+        className='text-center'
+        style={{ fontFamily: '"Bagel Fat One", sans-serif', fontWeight: 400 }}
+      >
         Register
       </h1>
       <form onSubmit={handleSubmit}>
         <TextField
           name='displayName'
-          label='Display name'
+          label='Name'
           autoComplete='nickname'
           required
         />
@@ -121,14 +127,22 @@ export function RegisterPage() {
           autoComplete='new-password'
           required
         />
-        <button type='submit' className='btn btn-lg chow-button' disabled={isSubmitting}>
+        <button
+          type='submit'
+          className='btn btn-lg chow-button d-block mx-auto'
+          disabled={isSubmitting}
+        >
           {isSubmitting ? "Creating account…" : "Register"}
         </button>
         <p role='status'>{message}</p>
       </form>
-      <Link to='/login' state={{ returnTo }}>
-        Log in
-      </Link>
-    </main>
+      <p className='text-center'>
+        {" "}
+        Already have an account?{" "}
+        <Link to='/login' state={{ returnTo }}>
+          Log in
+        </Link>
+      </p>
+    </div>
   );
 }
