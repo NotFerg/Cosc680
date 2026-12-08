@@ -44,7 +44,9 @@ const vendors = [
 ];
 
 function renderMap(page = <App />) {
-  return render(<MemoryRouter initialEntries={["/map"]}>{page}</MemoryRouter>);
+  return render(<MemoryRouter initialEntries={["/map"]}>
+    <AuthProvider client={null}>{page}</AuthProvider>
+  </MemoryRouter>);
 }
 
 afterEach(() => {
