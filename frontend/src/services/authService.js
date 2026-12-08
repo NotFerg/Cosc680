@@ -10,6 +10,8 @@ const AUTH_ERROR_MESSAGES = Object.freeze({
     "Could not create an account. Try again, or log in if you already have one.",
   DISPLAY_NAME_REQUIRED: "Enter a display name.",
   WEAK_PASSWORD: "Choose a stronger password and try again.",
+  RESET_EMAIL_FAILED: "Couldn’t send the reset link. Please try again.",
+  RESET_PASSWORD_FAILED: "Couldn’t update your password. Please try again.",
 });
 
 export class AuthenticationError extends Error {
@@ -150,4 +152,11 @@ export async function signOut(client) {
   if (result?.error !== null) {
     throw new AuthenticationError("SIGN_OUT_FAILED");
   }
+}
+
+export async function requestPassWordReset(client, email) {
+  const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: new URL("/reset-password", window.location.origin).href,
+  });
+  if (error) throw new AuthenticationError("RESET_EMAIL_FAILED");
 }

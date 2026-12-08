@@ -21,6 +21,7 @@ import CartPage from "./pages/CartPage.jsx";
 import { CartProvider } from "./cart/CartProvider.jsx";
 import { OrderConfirmationPage } from "./pages/OrderConfirmationPage.jsx";
 import { RegisterPage } from "./pages/RegisterPage.jsx";
+import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
 
 export default function App() {
   return (
@@ -40,6 +41,7 @@ export default function App() {
         <Route path='/signup' element={<RegisterPage />} />
         <Route path='/vendors' element={<VendorsPage />} />
         <Route path='/vendors/:vendorId/menu' element={<VendorMenuPage />} />
+        <Route path='/reset-password' element={<ResetPasswordPage />} />
         <Route path='/cart' element={<CartPage />} />
         {StaffOrdersPreview && (
           <Route

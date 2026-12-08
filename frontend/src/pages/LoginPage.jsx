@@ -5,7 +5,10 @@ import { useAuth } from "../auth/AuthProvider.jsx";
 import { useAuthReturnTo } from "../auth/useAuthReturnTo.js";
 import TextField from "../components/TextField.jsx";
 import { supabase } from "../lib/supabase.js";
-import { AuthenticationError, signInWithEmail } from "../services/authService.js";
+import {
+  AuthenticationError,
+  signInWithEmail,
+} from "../services/authService.js";
 
 export function LoginPage() {
   const { status } = useAuth();
@@ -26,7 +29,11 @@ export function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      await signInWithEmail(supabase, fields.get("email"), fields.get("password"));
+      await signInWithEmail(
+        supabase,
+        fields.get("email"),
+        fields.get("password"),
+      );
       form.reset();
     } catch (error) {
       const safeError = new AuthenticationError(
@@ -54,7 +61,11 @@ export function LoginPage() {
 
   return (
     <main>
-      <h1>Log in to ChowChurch</h1>
+      <h1
+        style={{ fontFamily: '"Bagel Fat One", sans-serif', fontWeight: 400 }}
+      >
+        Log In
+      </h1>
       <form onSubmit={handleSubmit}>
         <TextField
           name='email'
@@ -70,11 +81,16 @@ export function LoginPage() {
           autoComplete='current-password'
           required
         />
-        <button type='submit' className='btn btn-lg chow-button' disabled={isSubmitting}>
+        <button
+          type='submit'
+          className='btn btn-lg chow-button'
+          disabled={isSubmitting}
+        >
           {isSubmitting ? "Logging in…" : "Log in"}
         </button>
         <p role='status'>{message}</p>
       </form>
+      <Link to='/reset-password'>Forgot password?</Link>
       <Link to='/signup' state={{ returnTo }}>
         Create an account
       </Link>
