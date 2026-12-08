@@ -15,6 +15,7 @@ stages:
 backend-install:
   stage: verify
   script:
+    - node --test scripts/deployment.test.mjs
     - cd backend
     - npm ci --cache .npm --prefer-offline
     - npm test
@@ -37,7 +38,7 @@ deploy-team2-staging:
   stage: deploy
   resource_group: team2-staging
   rules:
-    - if: '$VERCEL_DEPLOY_ENABLED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == "staging"'
+    - if: '$VERCEL_DEPLOY_ENABLED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == "development"'
   script:
     - node scripts/vercel-deploy.mjs build staging
     - node scripts/vercel-deploy.mjs publish staging
@@ -50,7 +51,7 @@ prepare-team2-production:
   stage: prepare-deploy
   resource_group: team2-production
   rules:
-    - if: '$VERCEL_DEPLOY_ENABLED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$VERCEL_DEPLOY_ENABLED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == "main"'
   script:
     - node scripts/vercel-deploy.mjs build production
   environment:
@@ -69,9 +70,7 @@ publish-team2-production:
     - job: prepare-team2-production
       artifacts: true
   rules:
-    - if: '$VERCEL_DEPLOY_ENABLED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
-      when: manual
-      allow_failure: true
+    - if: '$VERCEL_DEPLOY_ENABLED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_BRANCH == "main"'
   script:
     - node scripts/vercel-deploy.mjs publish production
   environment:
