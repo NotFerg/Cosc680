@@ -42,14 +42,14 @@ export function LoginPage({ signingUp = false }) {
     try {
       const email = fields.get("email");
       const password = fields.get("password");
-      const phoneNumber = fields.get("phoneNumber");
+      const phone = fields.get("phone");
       if (signingUp) {
         const result = await signUpCustomer(
           supabase,
           email,
           password,
           fields.get("displayName"),
-          phoneNumber,
+          phone,
         );
         setNeedsConfirmation(result.needsEmailConfirmation);
       } else {
@@ -145,11 +145,11 @@ export function LoginPage({ signingUp = false }) {
 
         {signingUp && (
           <p>
-            <label htmlFor='phoneNumber'>Phone Number</label>
+            <label htmlFor='phone'>Phone Number</label>
             <br />
             <input
-              id='phoneNumber'
-              name='phoneNumber'
+              id='phone'
+              name='phone'
               type='tel'
               autoComplete='tel'
               required

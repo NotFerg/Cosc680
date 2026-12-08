@@ -1,0 +1,14 @@
+.btn.chow-button {
+  --bs-btn-color: white;
+  --bs-btn-bg: #f84e37;
+  --bs-btn-border-color: #f84e37;
+  --bs-btn-hover-color: white;
+  --bs-btn-hover-bg: #c83b29;
+  --bs-btn-hover-border-color: #c83b29;
+  --bs-btn-active-color: white;
+  --bs-btn-active-bg: #ac3122;
+  --bs-btn-active-border-color: #ac3122;
+  --bs-btn-focus-shadow-rgb: 172, 49, 34;
+  font-family: "Bagel Fat One", sans-serif;
+  font-weight: 400;
+}

@@ -103,7 +103,7 @@ export async function signUpCustomer(
   email,
   password,
   displayName,
-  phoneNumber,
+  phone,
 ) {
   const name = displayName?.trim();
   if (!name) throw new AuthenticationError("DISPLAY_NAME_REQUIRED");
@@ -114,7 +114,7 @@ export async function signUpCustomer(
       email: email.trim(),
       password,
       options: {
-        data: { display_name: name, phone_number: phoneNumber },
+        data: { display_name: name, phone },
         emailRedirectTo: new URL("/account", window.location.origin).href,
       },
     });
