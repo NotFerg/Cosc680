@@ -71,7 +71,7 @@ afterEach(() => {
 });
 
 describe("the public food truck map", () => {
-  it("provides a Home link for visitors", () => {
+  it("links from the home page to the map for guests", () => {
     render(
       <MemoryRouter>
         <AuthProvider client={null}>
@@ -81,7 +81,7 @@ describe("the public food truck map", () => {
     );
     expect(
       screen
-        .getByRole("link", { name: "View food trucks on a map" })
+        .getByRole("link", { name: "Continue as Guest" })
         .getAttribute("href"),
     ).toBe("/map");
   });
