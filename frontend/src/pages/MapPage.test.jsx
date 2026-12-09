@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App.jsx";
@@ -14,7 +20,7 @@ vi.mock("leaflet", () => ({
 vi.mock("react-leaflet", () => ({
   MapContainer: ({ center, zoom, keyboard, zoomControl, children }) => (
     <div
-      data-testid="leaflet-map"
+      data-testid='leaflet-map'
       data-center={center.join(",")}
       data-zoom={zoom}
       data-keyboard={keyboard}
@@ -23,8 +29,14 @@ vi.mock("react-leaflet", () => ({
       {children}
     </div>
   ),
-  TileLayer: ({ url, attribution }) => <span data-testid="tile-layer" data-url={url}>{attribution}</span>,
-  Marker: ({ title, position }) => <img alt={title} data-position={position.join(",")} />,
+  TileLayer: ({ url, attribution }) => (
+    <span data-testid='tile-layer' data-url={url}>
+      {attribution}
+    </span>
+  ),
+  Marker: ({ title, position }) => (
+    <img alt={title} data-position={position.join(",")} />
+  ),
   Popup: ({ children }) => children,
 }));
 
@@ -44,9 +56,11 @@ const vendors = [
 ];
 
 function renderMap(page = <App />) {
-  return render(<MemoryRouter initialEntries={["/map"]}>
-    <AuthProvider client={null}>{page}</AuthProvider>
-  </MemoryRouter>);
+  return render(
+    <MemoryRouter initialEntries={["/map"]}>
+      <AuthProvider client={null}>{page}</AuthProvider>
+    </MemoryRouter>,
+  );
 }
 
 afterEach(() => {
@@ -60,10 +74,16 @@ describe("the public food truck map", () => {
   it("provides a Home link for visitors", () => {
     render(
       <MemoryRouter>
-        <AuthProvider client={null}><App /></AuthProvider>
+        <AuthProvider client={null}>
+          <App />
+        </AuthProvider>
       </MemoryRouter>,
     );
-    expect(screen.getByRole("link", { name: "View food trucks on a map" }).getAttribute("href")).toBe("/map");
+    expect(
+      screen
+        .getByRole("link", { name: "View food trucks on a map" })
+        .getAttribute("href"),
+    ).toBe("/map");
   });
 
   it("opens in Christchurch without authentication or a geolocation request", async () => {
@@ -83,19 +103,28 @@ describe("the public food truck map", () => {
       keyboard: "true",
       zoomControl: "true",
     });
-    expect(screen.getByTestId("tile-layer").dataset.url).toBe("https://tile.openstreetmap.org/{z}/{x}/{y}.png");
+    expect(screen.getByTestId("tile-layer").dataset.url).toBe(
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    );
     expect(screen.getByText(/OpenStreetMap/)).toBeTruthy();
     expect(getCurrentPosition).not.toHaveBeenCalled();
-    expect(fetchMock).toHaveBeenCalledWith("/api/vendors/map", { signal: expect.any(AbortSignal) });
+    expect(fetchMock).toHaveBeenCalledWith("/api/vendors/map", {
+      signal: expect.any(AbortSignal),
+    });
     await screen.findByText("No food truck locations are available right now.");
     expect(screen.queryAllByRole("img")).toHaveLength(0);
-    expect(screen.queryByRole("list", { name: "Food truck status legend" })).toBeNull();
+    expect(
+      screen.queryByRole("list", { name: "Food truck status legend" }),
+    ).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("keeps the map visible while the vendor response is pending", async () => {
     const pending = Promise.withResolvers();
-    vi.stubGlobal("fetch", vi.fn(() => pending.promise));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => pending.promise),
+    );
     renderMap();
 
     await screen.findByText("Loading food trucks…");
@@ -114,52 +143,92 @@ describe("the public food truck map", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderMap();
 
-    expect((await screen.findByRole("img", { name: "Central Truck" })).dataset.position).toBe("-43.53,172.61");
-    expect(screen.getByRole("img", { name: "Harbour Truck" }).dataset.position).toBe("-43.6,172.72");
+    expect(
+      (await screen.findByRole("img", { name: "Central Truck" })).dataset
+        .position,
+    ).toBe("-43.53,172.61");
+    expect(
+      screen.getByRole("img", { name: "Harbour Truck" }).dataset.position,
+    ).toBe("-43.6,172.72");
     expect(screen.getAllByRole("img")).toHaveLength(2);
-    expect(fetchMock).toHaveBeenCalledWith("https://api.example.test/api/vendors/map", {
-      signal: expect.any(AbortSignal),
-    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.example.test/api/vendors/map",
+      {
+        signal: expect.any(AbortSignal),
+      },
+    );
   });
 
   it.each([
-    ["HTTP failure", () => Promise.resolve(new Response(null, { status: 500 }))],
+    [
+      "HTTP failure",
+      () => Promise.resolve(new Response(null, { status: 500 })),
+    ],
     ["network failure", () => Promise.reject(new TypeError("Failed to fetch"))],
-    ["malformed JSON", () => Promise.resolve(new Response("{invalid", { status: 200 }))],
+    [
+      "malformed JSON",
+      () => Promise.resolve(new Response("{invalid", { status: 200 })),
+    ],
     ["non-array payload", () => Promise.resolve(Response.json({ vendors }))],
-    ["only unusable records", () => Promise.resolve(Response.json([{ id: 101, name: "Truck", location: null }]))],
-  ])("keeps the map and shows no substitute markers on %s", async (_reason, fetchFixture) => {
-    vi.stubGlobal("fetch", vi.fn(fetchFixture));
-    renderMap();
+    [
+      "only unusable records",
+      () =>
+        Promise.resolve(
+          Response.json([{ id: 101, name: "Truck", location: null }]),
+        ),
+    ],
+  ])(
+    "keeps the map and shows no substitute markers on %s",
+    async (_reason, fetchFixture) => {
+      vi.stubGlobal("fetch", vi.fn(fetchFixture));
+      renderMap();
 
-    await screen.findByText("Could not load food truck locations.");
-    expect(screen.getByRole("region", { name: "Food truck map" })).toBeTruthy();
-    expect(screen.queryAllByRole("img")).toHaveLength(0);
-    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
-    expect(screen.queryByText("No food truck locations are available right now.")).toBeNull();
-  });
+      await screen.findByText("Could not load food truck locations.");
+      expect(
+        screen.getByRole("region", { name: "Food truck map" }),
+      ).toBeTruthy();
+      expect(screen.queryAllByRole("img")).toHaveLength(0);
+      expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+      expect(
+        screen.queryByText("No food truck locations are available right now."),
+      ).toBeNull();
+    },
+  );
 
   it("keeps valid markers in a mixed response", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json([
-      null,
-      { ...vendors[0], location: { latitude: 91, longitude: 0 } },
-      vendors[0],
-      { ...vendors[1], id: -1 },
-      { ...vendors[1], id: 2147483648 },
-      { ...vendors[1], name: " " },
-      { ...vendors[1], status: "unknown" },
-    ])));
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json([
+            null,
+            { ...vendors[0], location: { latitude: 91, longitude: 0 } },
+            vendors[0],
+            { ...vendors[1], id: -1 },
+            { ...vendors[1], id: 2147483648 },
+            { ...vendors[1], name: " " },
+            { ...vendors[1], status: "unknown" },
+          ]),
+        ),
+    );
     renderMap();
 
-    expect((await screen.findByRole("img", { name: "Central Truck" })).dataset.position).toBe("-43.53,172.61");
-    expect(screen.getByRole("img", { name: "Harbour Truck" }).dataset.position).toBe("-43.6,172.72");
+    expect(
+      (await screen.findByRole("img", { name: "Central Truck" })).dataset
+        .position,
+    ).toBe("-43.53,172.61");
+    expect(
+      screen.getByRole("img", { name: "Harbour Truck" }).dataset.position,
+    ).toBe("-43.6,172.72");
     expect(screen.getAllByRole("img")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("retries without replacing the map, including after a repeated failure", async () => {
     const pending = Promise.withResolvers();
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(new Response(null, { status: 500 }))
       .mockReturnValueOnce(pending.promise)
       .mockResolvedValueOnce(Response.json(vendors));
@@ -179,9 +248,13 @@ describe("the public food truck map", () => {
 
     pending.reject(new TypeError("Failed to fetch"));
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("img", { name: "Central Truck" })).toBeTruthy();
+    expect(
+      await screen.findByRole("img", { name: "Central Truck" }),
+    ).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(screen.getByRole("status").textContent).toBe("Food truck locations loaded.");
+    expect(screen.getByRole("status").textContent).toBe(
+      "Food truck locations loaded.",
+    );
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     expect(screen.getByTestId("leaflet-map")).toBe(map);
   });
@@ -189,7 +262,8 @@ describe("the public food truck map", () => {
   it("times out at ten seconds and ignores a late response after recovery", async () => {
     vi.useFakeTimers();
     const slow = Promise.withResolvers();
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockReturnValueOnce(slow.promise)
       .mockResolvedValueOnce(Response.json(vendors));
     vi.stubGlobal("fetch", fetchMock);
@@ -201,16 +275,22 @@ describe("the public food truck map", () => {
     expect(initialSignal.aborted).toBe(false);
     await act(() => vi.advanceTimersByTimeAsync(1));
     expect(initialSignal.aborted).toBe(true);
-    expect(screen.getByRole("status").textContent).toBe("Could not load food truck locations.");
+    expect(screen.getByRole("status").textContent).toBe(
+      "Could not load food truck locations.",
+    );
 
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Try again" })),
+    );
     expect(screen.getByRole("img", { name: "Central Truck" })).toBeTruthy();
     await act(async () => slow.resolve(Response.json([])));
     await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[1][1].signal.aborted).toBe(false);
     expect(screen.getAllByRole("img")).toHaveLength(2);
-    expect(screen.getByRole("status").textContent).toBe("Food truck locations loaded.");
+    expect(screen.getByRole("status").textContent).toBe(
+      "Food truck locations loaded.",
+    );
   });
 
   it("aborts the in-flight request when leaving the page", async () => {
