@@ -7,6 +7,7 @@ import { AuthProvider } from "./auth/AuthProvider.jsx";
 import { supabase } from "./lib/supabase.js";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/js/dist/collapse";
+import "./theme.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>

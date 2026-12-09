@@ -3,26 +3,25 @@ import { useCart } from "../cart/CartProvider.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
 
 export default function Navbar({}) {
-  const {
-    cart,
-    submissionResult,
-    setConfirmationPending,
-  } = useCart();
+  const { cart, submissionResult, setConfirmationPending } = useCart();
 
   const { status, session } = useAuth();
 
   const itemCount = cart.items.reduce(
     (total, item) => total + item.quantity,
-    0
+    0,
   );
 
   return (
     <>
-      <nav className='navbar navbar-expand-lg bg-body-tertiary'>
+      <nav
+        className='navbar navbar-expand-lg fixed-bottom'
+        style={{ backgroundColor: "#F84E37" }}
+      >
         <div className='container-fluid'>
-          <a className='navbar-brand' href='#'>
+          <NavLink className='navbar-brand' to='/'>
             ChowChurch
-          </a>
+          </NavLink>
           <button
             className='navbar-toggler'
             type='button'
@@ -45,6 +44,12 @@ export default function Navbar({}) {
               <li className='nav-item'>
                 <NavLink className='nav-link' to='/vendors'>
                   Vendors
+                </NavLink>
+              </li>
+
+              <li className='nav-item'>
+                <NavLink className='nav-link' to='/map'>
+                  Map
                 </NavLink>
               </li>
 
