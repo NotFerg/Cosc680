@@ -92,20 +92,23 @@ describe("Customer signup", () => {
 
   async function submitSignup(confirmPassword = "test-password") {
     await renderLogin();
-    fireEvent.click(screen.getByRole("link", { name: "Create an account" }));
-    fireEvent.change(await screen.findByLabelText("Display name"), {
+    fireEvent.click(screen.getByRole("link", { name: "Register" }));
+    fireEvent.change(await screen.findByLabelText("First Name"), {
       target: { value: "  Hana  " },
+    });
+    fireEvent.change(screen.getByLabelText("Last Name"), {
+      target: { value: "  Lee  " },
     });
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: user.email },
     });
-    fireEvent.change(screen.getByLabelText("Phone number"), {
+    fireEvent.change(screen.getByLabelText("Phone Number"), {
       target: { value: "0211234567" },
     });
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "test-password" },
     });
-    fireEvent.change(screen.getByLabelText("Confirm password"), {
+    fireEvent.change(screen.getByLabelText("Confirm Password"), {
       target: { value: confirmPassword },
     });
     fireEvent.click(screen.getByRole("button", { name: "Register" }));
@@ -128,7 +131,7 @@ describe("Customer signup", () => {
       email: user.email,
       password: "test-password",
       options: {
-        data: { display_name: "Hana", phone: "0211234567" },
+        data: { display_name: "Hana Lee", phone: "0211234567" },
         emailRedirectTo: new URL("/account", window.location.origin).href,
       },
     });
