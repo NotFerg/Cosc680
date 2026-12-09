@@ -1,7 +1,165 @@
 :root {
   --chow-cream: #fff9eb;
+  --chow-red: #F84E37;
+  --chow-brown: #442913;
 }
 
+.bagel-fat-one-regular {
+  font-family: "Bagel Fat One", system-ui;
+  font-weight: 400;
+  font-style: normal;
+  color: #F84E37;
+}
+
+.albert-sans-300 {
+  font-family: "Albert Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 600;
+  font-style: normal;
+  color: #442913;
+}
+
+a{
+  color: #442913;
+}
+
+* { box-sizing: border-box; }
+
+
 body {
-  background-color: var(--chow-cream);
+  margin: 0;
+  background: var(--chow-cream);
+}
+
+.landing_page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2rem, 10vw, 8rem);
+  padding: 2rem;
+  flex-wrap: wrap;
+}
+
+.landing_brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.landing__logo {
+  width: min(310px, 80vw);
+  height: auto;
+}
+
+.landing__subtitle {
+  margin: 0.75rem 0 0;
+  color: var(--chow-red);
+  font-size: 2.25rem;
+  font-weight: 400;
+}
+
+.landing__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}
+
+.landing__btn {
+  width: 175px;
+  padding: 0.7rem 1rem;
+  border: none;
+  border-radius: 12px;
+  background: var(--chow-red);
+  color: var(--chow-cream);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.auth {
+  max-width: 760px;
+}
+
+.auth__title {
+  font-size: 2.5rem;
+}
+
+.auth .form-control {
+  background: #fff;
+  border: none;
+  border-radius: 20px;
+  padding: 0.55rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--chow-brown);
+}
+.auth .form-floating > .form-control::placeholder {
+  color: var(--chow-brown);
+  opacity: 1;
+}
+.auth .form-control:focus {
+  box-shadow: 0 0 0 3px rgba(var(--chow-red-rgb), 0.35);
+}
+
+.auth .form-floating > .form-control,
+.auth .form-floating > .form-control:focus,
+.auth .form-floating > .form-control:not(:placeholder-shown),
+.auth .form-floating > .form-control:-webkit-autofill {
+  height: auto;
+  min-height: 0;
+  padding: 0.55rem 1rem;
+}
+
+/* Placeholder shows the field name; keep the label for screen readers only */
+.auth .form-floating > label {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.auth .row > [class*="col-"] > .mb-3 {
+  margin-bottom: 0 !important;
+}
+
+.auth__submit {
+  min-width: 200px;
+  border-radius: 14px;
+}
+
+.auth__message {
+  color: var(--chow-red);
+  font-weight: 600;
+  min-height: 1.5em;
+}
+
+.auth__link {
+  color: var(--chow-red);
+  font-weight: 600;
+}
+
+/* ---------- Register only ---------- */
+
+.register__toggle {
+  border: none;
+  border-radius: 20px;
+  padding: 0.55rem 1rem;
+  font-size: 0.85rem;
+  background: var(--chow-brown);
+  color: var(--chow-cream);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.register__toggle.is-on {
+  background: #fff;
+  color: var(--chow-brown);
+}
+.register__toggle:focus-visible {
+  outline: 3px solid var(--chow-red);
+  outline-offset: 2px;
 }

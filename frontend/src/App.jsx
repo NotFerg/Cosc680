@@ -22,12 +22,17 @@ import { CartProvider } from "./cart/CartProvider.jsx";
 import { OrderConfirmationPage } from "./pages/OrderConfirmationPage.jsx";
 import { RegisterPage } from "./pages/RegisterPage.jsx";
 import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
+import { VendorHomePage } from "./pages/VendorHomePage.jsx";
 
 export default function App() {
   const { pathname } = useLocation();
-  const showNavbar = !["/", "/login", "/signup", "/reset-password"].includes(
-    pathname,
-  );
+  const showNavbar = ![
+    "/",
+    "/login",
+    "/signup",
+    "/reset-password",
+    "/vendor-home",
+  ].includes(pathname);
   return (
     <CartProvider>
       {showNavbar && <Navbar />}
@@ -57,6 +62,9 @@ export default function App() {
             }
           />
         )}
+
+        <Route path='/vendor-home' element={<VendorHomePage />} />
+
         <Route element={<ProtectedRoute />}>
           <Route
             path='/vendors/:vendorId/orders'
