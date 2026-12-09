@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 
 import { ProtectedRoute } from "./auth/ProtectedRoute.jsx";
 import VendorMenuPage from "./pages/VendorMenuPage.jsx";
@@ -20,11 +20,22 @@ import Navbar from "./components/Navbar.jsx";
 import CartPage from "./pages/CartPage.jsx";
 import { CartProvider } from "./cart/CartProvider.jsx";
 import { OrderConfirmationPage } from "./pages/OrderConfirmationPage.jsx";
+import { RegisterPage } from "./pages/RegisterPage.jsx";
+import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
+import { VendorHomePage } from "./pages/VendorHomePage.jsx";
 
 export default function App() {
+  const { pathname } = useLocation();
+  const showNavbar = ![
+    "/",
+    "/login",
+    "/signup",
+    "/reset-password",
+    "/vendor-home",
+  ].includes(pathname);
   return (
     <CartProvider>
-      <Navbar />
+      {showNavbar && <Navbar />}
       <Routes>
         <Route path='/' element={<HomePage />} />
         <Route
@@ -36,9 +47,10 @@ export default function App() {
           }
         />
         <Route path='/login' element={<LoginPage />} />
-        <Route path='/signup' element={<LoginPage key='signup' signingUp />} />
+        <Route path='/signup' element={<RegisterPage />} />
         <Route path='/vendors' element={<VendorsPage />} />
         <Route path='/vendors/:vendorId/menu' element={<VendorMenuPage />} />
+        <Route path='/reset-password' element={<ResetPasswordPage />} />
         <Route path='/cart' element={<CartPage />} />
         {StaffOrdersPreview && (
           <Route
@@ -50,6 +62,9 @@ export default function App() {
             }
           />
         )}
+
+        <Route path='/vendor-home' element={<VendorHomePage />} />
+
         <Route element={<ProtectedRoute />}>
           <Route
             path='/vendors/:vendorId/orders'

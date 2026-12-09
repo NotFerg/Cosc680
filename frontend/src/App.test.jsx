@@ -1,7 +1,7 @@
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter } from "react-router";
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import {
   cleanup,
   fireEvent,
@@ -9,36 +9,36 @@ import {
   screen,
   waitFor,
   act,
-} from '@testing-library/react'
+} from "@testing-library/react";
 
-import App from './App.jsx'
-import { AuthProvider, useAuth } from './auth/AuthProvider.jsx'
+import App from "./App.jsx";
+import { AuthProvider, useAuth } from "./auth/AuthProvider.jsx";
 import {
   AuthenticationError,
   signInWithEmail,
-} from './services/authService.js'
+} from "./services/authService.js";
 
-vi.mock('./lib/supabase.js', () => ({
+vi.mock("./lib/supabase.js", () => ({
   supabase: null,
-}))
+}));
 
-vi.mock('./services/authService.js', async (importOriginal) => {
-  const actual = await importOriginal()
+vi.mock("./services/authService.js", async (importOriginal) => {
+  const actual = await importOriginal();
 
   return {
     ...actual,
     signInWithEmail: vi.fn(),
-  }
-})
+  };
+});
 
 beforeEach(() => {
-  vi.resetAllMocks()
-})
+  vi.resetAllMocks();
+});
 
-afterEach(cleanup)
+afterEach(cleanup);
 
 function createMockClient() {
-  let listener
+  let listener;
 
   const client = {
     auth: {
@@ -48,7 +48,7 @@ function createMockClient() {
       }),
 
       onAuthStateChange: vi.fn((callback) => {
-        listener = callback
+        listener = callback;
 
         return {
           data: {
@@ -56,37 +56,37 @@ function createMockClient() {
               unsubscribe: vi.fn(),
             },
           },
-        }
+        };
       }),
     },
-  }
+  };
 
   return {
     client,
 
     emit(event, session) {
-      listener?.(event, session)
+      listener?.(event, session);
     },
-  }
+  };
 }
 
 function AuthStateObserver() {
-  const { status, user, session } = useAuth()
+  const { status, user, session } = useAuth();
 
   return (
     <div>
-      <p data-testid="auth-status">{status}</p>
-      <p data-testid="has-user">{String(Boolean(user))}</p>
-      <p data-testid="has-session">{String(Boolean(session))}</p>
+      <p data-testid='auth-status'>{status}</p>
+      <p data-testid='has-user'>{String(Boolean(user))}</p>
+      <p data-testid='has-session'>{String(Boolean(session))}</p>
     </div>
-  )
+  );
 }
 
 async function renderLogin() {
   const mock = createMockClient();
 
   render(
-    <MemoryRouter initialEntries={['/login']}>
+    <MemoryRouter initialEntries={["/login"]}>
       <AuthProvider client={mock.client}>
         <App />
         <AuthStateObserver />
@@ -94,239 +94,220 @@ async function renderLogin() {
     </MemoryRouter>,
   );
 
-  await screen.findByRole('heading', {
-    name: 'Log in to ChowChurch',
+  await screen.findByRole("heading", {
+    name: "Log In",
   });
 
   return mock;
 }
 
 function submitLogin() {
-  fireEvent.change(screen.getByLabelText('Email'), {
-    target: { value: 'customer@example.com' },
-  })
+  fireEvent.change(screen.getByLabelText("Email"), {
+    target: { value: "customer@example.com" },
+  });
 
-  fireEvent.change(screen.getByLabelText('Password'), {
-    target: { value: 'test-password' },
-  })
+  fireEvent.change(screen.getByLabelText("Password"), {
+    target: { value: "test-password" },
+  });
 
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Log in' }),
-  )
+  fireEvent.click(screen.getByRole("button", { name: "Log in" }));
 }
 
-describe('Authentication error handling UI', () => {
-  it('does not expose unexpected internal error details', async () => {
+describe("Authentication error handling UI", () => {
+  it("does not expose unexpected internal error details", async () => {
     signInWithEmail.mockRejectedValue(
-      new Error('Internal authentication configuration details'),
-    )
+      new Error("Internal authentication configuration details"),
+    );
 
-    await renderLogin()
+    await renderLogin();
 
-    submitLogin()
+    submitLogin();
 
     await waitFor(() => {
-      expect(screen.getByRole('status').textContent).toBe(
-        'Sign-in could not be completed. Please try again.',
-      )
-    })
+      expect(screen.getByRole("status").textContent).toBe(
+        "Sign-in could not be completed. Please try again.",
+      );
+    });
 
     expect(
-      screen.queryByText('Internal authentication configuration details'),
-    ).toBeNull()
+      screen.queryByText("Internal authentication configuration details"),
+    ).toBeNull();
 
-    expect(screen.getByTestId('auth-status').textContent)
-      .toBe('unauthenticated')
+    expect(screen.getByTestId("auth-status").textContent).toBe(
+      "unauthenticated",
+    );
 
-    expect(screen.getByTestId('has-user').textContent)
-      .toBe('false')
+    expect(screen.getByTestId("has-user").textContent).toBe("false");
 
-    expect(screen.getByTestId('has-session').textContent)
-      .toBe('false')
+    expect(screen.getByTestId("has-session").textContent).toBe("false");
 
-    expect(
-      screen.getByRole('button', { name: 'Log in' }).disabled,
-    ).toBe(false)
-  })
+    expect(screen.getByRole("button", { name: "Log in" }).disabled).toBe(false);
+  });
 
-
-    it.each([
+  it.each([
     [
-        'INVALID_CREDENTIALS',
-        'Email or password is incorrect. Please try again.',
+      "INVALID_CREDENTIALS",
+      "Email or password is incorrect. Please try again.",
     ],
     [
-        'SERVICE_UNAVAILABLE',
-        'Login service is temporarily unavailable. Please try again.',
+      "SERVICE_UNAVAILABLE",
+      "Login service is temporarily unavailable. Please try again.",
     ],
-    ])('displays safe feedback for %s', async (code, message) => {
-    signInWithEmail.mockRejectedValue(
-        new AuthenticationError(code),
-    )
+  ])("displays safe feedback for %s", async (code, message) => {
+    signInWithEmail.mockRejectedValue(new AuthenticationError(code));
 
-    await renderLogin()
+    await renderLogin();
 
-    submitLogin()
+    submitLogin();
 
     await waitFor(() => {
-        expect(screen.getByRole('status').textContent)
-        .toBe(message)
-    })
+      expect(screen.getByRole("status").textContent).toBe(message);
+    });
 
-    expect(screen.getByTestId('auth-status').textContent)
-        .toBe('unauthenticated')
+    expect(screen.getByTestId("auth-status").textContent).toBe(
+      "unauthenticated",
+    );
 
-    expect(screen.getByTestId('has-user').textContent)
-        .toBe('false')
+    expect(screen.getByTestId("has-user").textContent).toBe("false");
 
-    expect(screen.getByTestId('has-session').textContent)
-        .toBe('false')
+    expect(screen.getByTestId("has-session").textContent).toBe("false");
 
-    expect(
-        screen.getByRole('button', { name: 'Log in' }).disabled,
-    ).toBe(false)
-    })
+    expect(screen.getByRole("button", { name: "Log in" }).disabled).toBe(false);
+  });
 
+  it("uses the predefined message instead of modified error details", async () => {
+    const error = new AuthenticationError("INVALID_CREDENTIALS");
 
-    it('uses the predefined message instead of modified error details', async () => {
-    const error = new AuthenticationError('INVALID_CREDENTIALS')
+    error.message = "Sensitive internal authentication details";
 
-    error.message = 'Sensitive internal authentication details'
+    signInWithEmail.mockRejectedValue(error);
 
-    signInWithEmail.mockRejectedValue(error)
+    await renderLogin();
 
-    await renderLogin()
-
-    submitLogin()
+    submitLogin();
 
     await waitFor(() => {
-        expect(screen.getByRole('status').textContent).toBe(
-        'Email or password is incorrect. Please try again.',
-        )
-    })
+      expect(screen.getByRole("status").textContent).toBe(
+        "Email or password is incorrect. Please try again.",
+      );
+    });
 
     expect(
-        screen.queryByText('Sensitive internal authentication details'),
-    ).toBeNull()
-    })
+      screen.queryByText("Sensitive internal authentication details"),
+    ).toBeNull();
+  });
 
-    it('disables login during a pending request and restores it after failure', async () => {
-    let rejectLogin
+  it("disables login during a pending request and restores it after failure", async () => {
+    let rejectLogin;
 
     signInWithEmail.mockImplementationOnce(
-        () => new Promise((resolve, reject) => {
-        rejectLogin = reject
+      () =>
+        new Promise((resolve, reject) => {
+          rejectLogin = reject;
         }),
-    )
+    );
 
-    await renderLogin()
+    await renderLogin();
 
-    submitLogin()
+    submitLogin();
 
-    const button = screen.getByRole('button', {
-        name: 'Logging in…',
-    })
+    const button = screen.getByRole("button", {
+      name: "Logging in…",
+    });
 
-    expect(button.disabled).toBe(true)
+    expect(button.disabled).toBe(true);
 
-    fireEvent.click(button)
+    fireEvent.click(button);
 
-    expect(signInWithEmail).toHaveBeenCalledTimes(1)
+    expect(signInWithEmail).toHaveBeenCalledTimes(1);
 
     await act(async () => {
-        rejectLogin(
-        new AuthenticationError('SERVICE_UNAVAILABLE'),
-        )
-    })
+      rejectLogin(new AuthenticationError("SERVICE_UNAVAILABLE"));
+    });
 
     await waitFor(() => {
-        expect(screen.getByRole('status').textContent).toBe(
-        'Login service is temporarily unavailable. Please try again.',
-        )
-    })
+      expect(screen.getByRole("status").textContent).toBe(
+        "Login service is temporarily unavailable. Please try again.",
+      );
+    });
 
-    expect(
-        screen.getByRole('button', { name: 'Log in' }).disabled,
-    ).toBe(false)
+    expect(screen.getByRole("button", { name: "Log in" }).disabled).toBe(false);
 
-    expect(screen.getByTestId('auth-status').textContent)
-        .toBe('unauthenticated')
-    })
+    expect(screen.getByTestId("auth-status").textContent).toBe(
+      "unauthenticated",
+    );
+  });
 
-    it('clears the previous error and allows successful login after retry', async () => {
-    const mock = await renderLogin()
+  it("clears the previous error and allows successful login after retry", async () => {
+    const mock = await renderLogin();
 
     signInWithEmail.mockRejectedValueOnce(
-        new AuthenticationError('INVALID_CREDENTIALS'),
-    )
+      new AuthenticationError("INVALID_CREDENTIALS"),
+    );
 
-    submitLogin()
+    submitLogin();
 
     await waitFor(() => {
-        expect(screen.getByRole('status').textContent).toBe(
-        'Email or password is incorrect. Please try again.',
-        )
-    })
+      expect(screen.getByRole("status").textContent).toBe(
+        "Email or password is incorrect. Please try again.",
+      );
+    });
 
-    expect(screen.getByTestId('auth-status').textContent)
-        .toBe('unauthenticated')
+    expect(screen.getByTestId("auth-status").textContent).toBe(
+      "unauthenticated",
+    );
 
-    let resolveLogin
+    let resolveLogin;
 
     signInWithEmail.mockImplementationOnce(
-        () => new Promise((resolve) => {
-        resolveLogin = resolve
+      () =>
+        new Promise((resolve) => {
+          resolveLogin = resolve;
         }),
-    )
+    );
 
-    submitLogin()
+    submitLogin();
 
-    expect(screen.getByRole('status').textContent).toBe('')
+    expect(screen.getByRole("status").textContent).toBe("");
 
     expect(
-        screen.getByRole('button', {
-        name: 'Logging in…',
-        }).disabled,
-    ).toBe(true)
+      screen.getByRole("button", {
+        name: "Logging in…",
+      }).disabled,
+    ).toBe(true);
 
     const session = {
-        access_token: 'mock-access-token',
-        expires_at: Math.floor(Date.now() / 1000) + 3600,
-        user: {
-        id: 'user-123',
-        email: 'customer@example.com',
-        },
-    }
+      access_token: "mock-access-token",
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: {
+        id: "user-123",
+        email: "customer@example.com",
+      },
+    };
 
     await act(async () => {
-        mock.emit('SIGNED_IN', session)
+      mock.emit("SIGNED_IN", session);
 
-        resolveLogin({
+      resolveLogin({
         user: session.user,
         session,
-        })
-    })
+      });
+    });
 
-    await screen.findByRole('heading', {
-        name: 'Welcome to ChowChurch',
-    })
+    await screen.findByRole("heading", {
+      name: "Welcome to ChowChurch",
+    });
 
-    expect(screen.getByTestId('auth-status').textContent)
-        .toBe('authenticated')
+    expect(screen.getByTestId("auth-status").textContent).toBe("authenticated");
 
-    expect(screen.getByTestId('has-user').textContent)
-        .toBe('true')
+    expect(screen.getByTestId("has-user").textContent).toBe("true");
 
-    expect(screen.getByTestId('has-session').textContent)
-        .toBe('true')
+    expect(screen.getByTestId("has-session").textContent).toBe("true");
 
-    expect(signInWithEmail).toHaveBeenCalledTimes(2)
+    expect(signInWithEmail).toHaveBeenCalledTimes(2);
 
     expect(
-        screen.queryByText(
-        'Email or password is incorrect. Please try again.',
-        ),
-    ).toBeNull()
-    })
-
-})
+      screen.queryByText("Email or password is incorrect. Please try again."),
+    ).toBeNull();
+  });
+});
