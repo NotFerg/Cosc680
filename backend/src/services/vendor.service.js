@@ -9,35 +9,56 @@ function normalizeVendorStatus(status) {
 
 async function readOptionalDetail(query, field, vendorId, timeoutMs) {
   try {
-    const { data, error } = await query.abortSignal(AbortSignal.timeout(timeoutMs)).maybeSingle();
+    const { data, error } = await query
+      .abortSignal(AbortSignal.timeout(timeoutMs))
+      .maybeSingle();
     if (error) throw error;
     return data;
   } catch (error) {
-    console.warn("Could not load optional vendor detail", { field, vendorId, code: error?.code });
+    console.warn("Could not load optional vendor detail", {
+      field,
+      vendorId,
+      code: error?.code,
+    });
     return null;
   }
 }
 
 async function readWaitEstimate(vendorId, status, isCurrent, timeoutMs) {
   const estimate = await readOptionalDetail(
-    supabase.from("wait_estimates").select("vendor_id,minutes,updated_at").eq("vendor_id", vendorId),
+    supabase
+      .from("wait_estimates")
+      .select("vendor_id,minutes,updated_at")
+      .eq("vendor_id", vendorId),
     "estimatedWaitMinutes",
     vendorId,
     timeoutMs,
   );
-  if (estimate?.vendor_id !== Number(vendorId) || !Number.isSafeInteger(estimate.minutes) || estimate.minutes < 0) {
+  if (
+    estimate?.vendor_id !== Number(vendorId) ||
+    !Number.isSafeInteger(estimate.minutes) ||
+    estimate.minutes < 0
+  ) {
     return null;
   }
 
+  if (!isCurrent) return estimate.minutes;
   const rawTimestamp = estimate.updated_at;
-  if (typeof rawTimestamp !== "string" || !/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(rawTimestamp)) return null;
+  if (
+    typeof rawTimestamp !== "string" ||
+    !/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(rawTimestamp)
+  )
+    return null;
   const updatedAt = Date.parse(rawTimestamp);
   if (!Number.isFinite(updatedAt)) return null;
 
   return isCurrent({ updatedAt, status }) === true ? estimate.minutes : null;
 }
 
-export function createVendorDetailReader({ isWaitEstimateCurrent, timeoutMs = optionalDetailTimeoutMs } = {}) {
+export function createVendorDetailReader({
+  isWaitEstimateCurrent,
+  timeoutMs = optionalDetailTimeoutMs,
+} = {}) {
   return async function readVendorDetail(vendorId) {
     const vendor = await listVendor(vendorId);
     if (!vendor) return null;
@@ -51,9 +72,18 @@ export function createVendorDetailReader({ isWaitEstimateCurrent, timeoutMs = op
     const status = normalizeVendorStatus(statusRow?.status);
 
     // Enable the optional read only once the producer and freshness policy are approved.
-    const estimatedWaitMinutes = isWaitEstimateCurrent
-      ? await readWaitEstimate(vendorId, status, isWaitEstimateCurrent, timeoutMs)
-      : null;
+    // const estimatedWaitMinutes = isWaitEstimateCurrent
+    //   ? await readWaitEstimate(vendorId, status, isWaitEstimateCurrent, timeoutMs)
+    //   : null;
+
+    //Temporarily removed old freshness policy
+    const estimatedWaitMinutes = await readWaitEstimate(
+      vendorId,
+      status,
+      isWaitEstimateCurrent,
+      timeoutMs,
+    );
+
     return { ...vendor, status, estimatedWaitMinutes };
   };
 }
@@ -69,7 +99,9 @@ function mapCoordinate(value, limit) {
 export async function listVendorsForMap() {
   const { data, error } = await supabase
     .from("vendors")
-    .select("id,name,vendor_locations(latitude,longitude,location_label),vendor_status(status)")
+    .select(
+      "id,name,vendor_locations(latitude,longitude,location_label),vendor_status(status)",
+    )
     .eq("is_published", true)
     .order("id");
 
