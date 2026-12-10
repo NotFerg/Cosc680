@@ -24,15 +24,26 @@ import { RegisterPage } from "./pages/RegisterPage.jsx";
 import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
 import { VendorHomePage } from "./pages/VendorHomePage.jsx";
 
+import VendorLayout from "./layouts/VendorLayout.jsx";
+import VendorPagePlaceholder from "./components/VendorPagePlaceholder.jsx";
+
 export default function App() {
   const { pathname } = useLocation();
-  const showNavbar = ![
-    "/",
-    "/login",
-    "/signup",
-    "/reset-password",
-    "/vendor-home",
-  ].includes(pathname);
+
+  const isVendorManagementRoute =
+    /^\/vendors\/[^/]+(?:\/(?:dashboard|profile|status|manage-menu|orders)(?:\/.*)?)?\/?$/.test(
+      pathname
+    );
+
+  const showNavbar =
+    !isVendorManagementRoute &&
+    ![
+      "/",
+      "/login",
+      "/signup",
+      "/reset-password",
+      "/vendor-home",
+    ].includes(pathname);
   return (
     <CartProvider>
       {showNavbar && <Navbar />}
@@ -67,9 +78,39 @@ export default function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route
-            path='/vendors/:vendorId/orders'
-            element={<VendorOrdersPage />}
-          />
+            path='/vendors/:vendorId'
+            element={<VendorLayout />}
+          >
+            <Route
+              index
+              element={<Navigate to='dashboard' replace />}
+            />
+
+            <Route
+              path='dashboard'
+              element={<VendorPagePlaceholder title="Dashboard" />}
+            />
+
+            <Route
+              path='profile'
+              element={<VendorPagePlaceholder title="Profile" />}
+            />
+
+            <Route
+              path='status'
+              element={<VendorPagePlaceholder title="Status" />}
+            />
+
+            <Route
+              path='manage-menu'
+              element={<VendorPagePlaceholder title="Menu" />}
+            />
+
+            <Route
+              path='orders'
+              element={<VendorOrdersPage />}
+            />
+          </Route>
           <Route path='/account' element={<AccountPage />} />
           <Route path='/orders/:orderId' element={<OrderStatusPage />} />
           <Route
