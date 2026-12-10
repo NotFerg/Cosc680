@@ -1,12 +1,13 @@
 export class VendorUnavailableError extends Error {}
 
+function vendorsUrl() {
+  const base = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+  return `${base}/api/vendors`;
+}
+
 async function fetchVendorResource(vendorId, suffix, signal) {
-  const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").replace(
-    /\/$/,
-    "",
-  );
   const response = await fetch(
-    `${apiBaseUrl}/api/vendors/${encodeURIComponent(vendorId)}${suffix}`,
+    `${vendorsUrl()}/${encodeURIComponent(vendorId)}${suffix}`,
     {
       signal,
       cache: "no-store",
@@ -43,7 +44,7 @@ export async function fetchVendorMenu(vendorId, signal) {
 }
 
 export async function fetchVendors() {
-  const response = await fetch(`/api/vendors`);
+  const response = await fetch(vendorsUrl());
   if (!response.ok) {
     throw new Error(
       `Could not load vendor information (HTTP ${response.status}).`,
