@@ -215,7 +215,7 @@ describe("Protected route integration", () => {
     renderApplication(mock.client, "/");
 
     expect(
-      await screen.findByText("Find food trucks and explore their menus."),
+      await screen.findByRole("link", { name: "Continue as Guest" }),
     ).toBeTruthy();
 
     expect(screen.getByTestId("current-path").textContent).toBe("/");
