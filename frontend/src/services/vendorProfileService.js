@@ -48,3 +48,39 @@ export async function fetchVendorProfile(vendorId, token, signal) {
 
   return result;
 }
+
+export async function saveVendorProfile(vendorId, token, changes) {
+  const base = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+
+  const url = `${base}/api/vendors/${encodeURIComponent(vendorId)}/profile`;
+
+  const response = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(changes),
+    signal: AbortSignal.timeout(15000),
+    cache: "no-store",
+  });
+
+  const result = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new VendorProfileRequestError(
+      typeof result?.message === "string"
+        ? result.message
+        : "Could not save the vendor profile.",
+      response.status,
+    );
+  }
+
+  if (result?.id !== Number(vendorId)) {
+    throw new Error(
+      "The vendor profile save could not be confirmed.",
+    );
+  }
+
+  return result;
+}

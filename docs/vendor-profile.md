@@ -307,3 +307,69 @@ Client-side validation is intended to improve usability and must not replace ser
 - Comprehensive functional and security testing.
 
 The profile editor currently supports local editing only. Changes are not persisted to the database.
+
+## 16. Vendor Profile Save Implementation
+
+### Backend API
+
+- Endpoint: `PATCH /api/vendors/:vendorId/profile`
+- Authentication: Bearer access token.
+- Authorization: Assigned vendor operators only.
+- Request body limit: 16 KiB.
+- Server-side validation through `vendorProfileValidation.js`.
+
+The API validates editable profile fields, weekly business hours and optional image paths before invoking the database update function.
+
+### Atomic Database Update
+
+Implemented the `update_vendor_profile` PostgreSQL function using SECURITY INVOKER.
+
+The function atomically updates vendor profile fields and inserts or updates configured business hours within a single database transaction.
+
+Existing RLS policies and column-level privileges remain effective.
+
+Migration files:
+
+- `backend/sql/proposals/vendor-profile-save.sql`
+- `backend/sql/proposals/vendor-profile-save.rollback.sql`
+
+The RPC has been deployed to staging, and its execution privileges have been verified.
+
+### Image Upload and Replacement
+
+- Reuses the existing authenticated Supabase client.
+- Supports JPEG, PNG and WebP images up to 5 MiB.
+- Generates unique image paths using UUIDs.
+- Uploads new images without overwriting existing objects.
+- Verifies image existence before saving the new reference.
+- Preserves existing images when no replacement is selected.
+
+Storage uploads and database updates are separate operations. Existing and potentially referenced images are retained to avoid unsafe deletion.
+
+### Frontend Save Workflow
+
+- Added the Save button and form submission handler.
+- Converts editable form state into the API request format.
+- Prevents invalid and duplicate submissions.
+- Disables form controls while saving.
+- Reloads profile information after a confirmed save.
+- Provides basic success and error feedback.
+- Distinguishes confirmed rejection from uncertain save outcomes.
+- Avoids resetting the form during ordinary access token refreshes.
+
+### Verification
+
+The basic local integration test passed, including description updates, image upload, business hours changes and successful save feedback.
+
+Comprehensive functional, security and failure recovery testing remains scheduled for the final story review.
+
+### Known Limitations and Outstanding Work
+
+- Database-level text length constraints remain pending team confirmation and implementation.
+- Concurrent edits may overwrite previous changes.
+- Old and orphaned image cleanup has not been implemented.
+- Actual image content validation remains outstanding.
+- Direct Supabase writes can bypass Express validation.
+- Storage uploads and database updates are not a single atomic operation.
+- Public-facing vendor information updates remain outstanding.
+- Complete RPC atomicity, authorization and Storage security testing is required before final story acceptance.
