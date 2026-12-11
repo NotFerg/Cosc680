@@ -190,3 +190,54 @@ Database tests were performed using simulated PostgreSQL roles and JWT claims. T
 - Image path constraints do not guarantee that the referenced image exists.
 - Image content validation and image replacement consistency require further implementation.
 - Proposed text length limits and cuisine validation still require database-level enforcement once agreed.
+
+
+## 14. Vendor Profile Retrieval
+
+### Backend API
+
+- Endpoint: `GET /api/vendors/:vendorId/profile`
+- Authentication: Bearer access token.
+- Authorization: Assigned vendor operators only.
+- Middleware: Reuses the existing `requireVendorOperator` middleware.
+- Database access: Uses a user-scoped Supabase client to enforce RLS.
+
+The API retrieves and combines basic vendor information, location, image references and weekly business hours.
+
+### Response Fields
+
+| Field | Description |
+|---|---|
+| id | Vendor identifier |
+| name | Vendor name |
+| cuisine | Food category |
+| description | Vendor description |
+| imagePath | Storage object path |
+| imageUrl | Public image URL |
+| location | Vendor location information |
+| businessHours | Weekly business hours |
+
+Missing images and locations are represented by null values. Missing business hours are displayed as "Not set" rather than "Closed".
+
+### Frontend Implementation
+
+- Implemented an authenticated vendor profile request service.
+- Added request timeout, cancellation and basic response validation.
+- Implemented a read-only vendor profile page.
+- Added loading, error and empty states.
+- Reused the existing authentication provider and vendor layout.
+- Replaced the vendor profile placeholder route.
+
+### Security
+
+The implementation retains API-level authorization and database-level RLS. No service role key or additional credential storage has been introduced.
+
+### Outstanding Work
+
+- Profile editing and input validation.
+- Secure profile updates.
+- Image upload and replacement.
+- Business hours editing.
+- Location map presentation.
+- Verification of location access for unpublished vendors.
+- Complete functional, authorization and integration testing during the final story review.

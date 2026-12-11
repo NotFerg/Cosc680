@@ -1,0 +1,58 @@
+
+.vendor-profile {
+  max-width: 1000px;
+  color: var(--chow-brown, #442913);
+}
+
+.vendor-profile h1 {
+  margin: 0 0 24px;
+}
+
+.vendor-profile h2 {
+  font-size: 1.1rem;
+  margin: 0 0 8px;
+}
+
+.vendor-profile p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.vendor-profile__details {
+  display: grid;
+  gap: 24px;
+}
+
+.vendor-profile__image {
+  display: block;
+  max-width: 100%;
+  width: 320px;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.vendor-profile__hours {
+  margin-top: 32px;
+}
+
+.vendor-profile__hours dl {
+  max-width: 420px;
+  margin: 0;
+}
+
+.vendor-profile__hours-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #ded6c9;
+}
+
+.vendor-profile__hours-row dd {
+  margin: 0;
+}
+
+.vendor-profile__error {
+  color: #b42318;
+}
