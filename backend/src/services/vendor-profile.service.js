@@ -58,3 +58,14 @@ export async function getVendorProfile(client, vendorId) {
     })),
   };
 }
+
+export function updateVendorProfile(client, vendorId, changes) {
+  return client.rpc("update_vendor_profile", {
+    p_vendor_id: vendorId,
+    p_name: changes.name,
+    p_cuisine: changes.cuisine,
+    p_description: changes.description,
+    p_business_hours: changes.businessHours,
+    p_image_path: changes.imagePath ?? null,
+  }).retry(false);
+}

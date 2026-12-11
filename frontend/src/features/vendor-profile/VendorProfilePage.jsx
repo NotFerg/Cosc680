@@ -2,11 +2,12 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { useAuth } from "../../auth/AuthProvider.jsx";
+import { supabase } from "../../lib/supabase.js";
 import { fetchVendorProfile } from "../../services/vendorProfileService.js";
 import VendorProfileForm from "./VendorProfileForm.jsx";
 import "./vendorProfile.css";
 
-function VendorProfileContent({ vendorId, token }) {
+function VendorProfileContent({ vendorId, userId, hasToken }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -20,14 +21,33 @@ function VendorProfileContent({ vendorId, token }) {
 
     async function loadProfile() {
       try {
-        const data = await fetchVendorProfile(
+        if (!supabase || !hasToken) {
+          throw new Error("Authentication is required.");
+        }
+
+        const { data, error: sessionError } =
+          await supabase.auth.getSession();
+
+        const session = data?.session;
+
+        if (
+          sessionError ||
+          !session?.access_token ||
+          session.user?.id !== userId
+        ) {
+          throw new Error("Authentication is required.");
+        }
+
+        if (controller.signal.aborted) return;
+
+        const profileData = await fetchVendorProfile(
           vendorId,
-          token,
+          session.access_token,
           controller.signal,
         );
 
         if (!controller.signal.aborted) {
-          setProfile(data);
+          setProfile(profileData);
         }
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -42,15 +62,10 @@ function VendorProfileContent({ vendorId, token }) {
       }
     }
 
-    if (!token) {
-      setError("Authentication is required.");
-      setLoading(false);
-    } else {
-      loadProfile();
-    }
+    loadProfile();
 
     return () => controller.abort();
-  }, [vendorId, token]);
+  }, [vendorId, userId, hasToken]);
 
   return (
     <section className="vendor-profile">
@@ -63,7 +78,11 @@ function VendorProfileContent({ vendorId, token }) {
           {error}
         </p>
       ) : profile ? (
-        <VendorProfileForm profile={profile} />
+        <VendorProfileForm
+          profile={profile}
+          userId={userId}
+          onProfileSaved={setProfile}
+        />
       ) : null}
     </section>
   );
@@ -72,13 +91,13 @@ function VendorProfileContent({ vendorId, token }) {
 export default function VendorProfilePage() {
   const { vendorId } = useParams();
   const { session, user } = useAuth();
-  const token = session?.access_token;
 
   return (
     <VendorProfileContent
       key={`${user?.id}:${vendorId}`}
       vendorId={vendorId}
-      token={token}
+      userId={user?.id}
+      hasToken={Boolean(session?.access_token)}
     />
   );
 }

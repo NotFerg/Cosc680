@@ -276,3 +276,57 @@
     height: 200px;
   }
 }
+
+/* Profile form submission */
+
+fieldset.vendor-profile__form {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.vendor-profile__save-area {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.vendor-profile__save-button {
+  min-width: 140px;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 12px;
+  background: var(--chow-red, #f84e37);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vendor-profile__save-button:hover:not(:disabled) {
+  background: #c83b29;
+}
+
+.vendor-profile__save-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vendor-profile__save-button:focus-visible {
+  outline: 2px solid var(--chow-brown, #442913);
+  outline-offset: 3px;
+}
+
+.vendor-profile__save-success {
+  color: #237a45;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .vendor-profile__save-button {
+    width: 100%;
+  }
+}

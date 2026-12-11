@@ -5,7 +5,7 @@ const ALLOWED_IMAGE_TYPES = [
   "image/png",
   "image/webp",
 ];
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import VendorLocationMap from "./VendorLocationMap.jsx";
 
 const days = [
@@ -17,6 +17,18 @@ const days = [
   "Saturday",
   "Sunday",
 ];
+
+import { supabase } from "../../lib/supabase.js";
+
+import {
+  fetchVendorProfile,
+  saveVendorProfile,
+  VendorProfileRequestError,
+} from "../../services/vendorProfileService.js";
+
+import {
+  uploadVendorImage,
+} from "../../services/vendorImageService.js";
 
 function initializeBusinessHours(businessHours) {
   return days.map((_, index) => {
@@ -74,7 +86,37 @@ function validateProfileForm(form) {
   return errors;
 }
 
-export default function VendorProfileForm({ profile }) {
+function buildProfileChanges(form) {
+  return {
+    name: form.name.trim(),
+    cuisine: form.cuisine.trim(),
+    description: form.description,
+
+    businessHours: form.businessHours
+      .filter((hours) => hours.status !== "unset")
+      .map((hours) => ({
+        dayOfWeek: hours.dayOfWeek,
+
+        openingTime:
+          hours.status === "closed"
+            ? null
+            : hours.openingTime,
+
+        closingTime:
+          hours.status === "closed"
+            ? null
+            : hours.closingTime,
+
+        isClosed: hours.status === "closed",
+      })),
+  };
+}
+
+export default function VendorProfileForm({
+  profile,
+  userId,
+  onProfileSaved,
+}) {
   const [form, setForm] = useState(() => ({
     name: profile.name,
     cuisine: profile.cuisine,
@@ -85,6 +127,12 @@ export default function VendorProfileForm({ profile }) {
   const [selectedImage, setSelectedImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [imageError, setImageError] = useState("");
+
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saveMessage, setSaveMessage] = useState("");
+  const [reloadRequired, setReloadRequired] = useState(false);
+  const saveLock = useRef(false);
 
   const errors = validateProfileForm(form);
 
@@ -149,12 +197,156 @@ export default function VendorProfileForm({ profile }) {
     setImageError("");
   }
 
+  async function getCurrentAccessToken() {
+    if (!supabase) {
+      throw new Error("Supabase is not configured.");
+    }
+
+    const { data, error } = await supabase.auth.getSession();
+    const session = data?.session;
+
+    if (
+      error ||
+      !session?.access_token ||
+      session.user?.id !== userId
+    ) {
+      throw new Error("Authentication is required.");
+    }
+
+    return session.access_token;
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    // Prevent duplicate or unsafe submissions.
+
+    if (saveLock.current || reloadRequired) return;
+
+    if (
+      Object.keys(validateProfileForm(form)).length > 0 ||
+      imageError
+    ) {
+      setSaveMessage("");
+      setSaveError("Please correct the form errors before saving.");
+      return;
+    }
+
+    saveLock.current = true;
+    setSaving(true);
+    setSaveError("");
+    setSaveMessage("");
+
+    let patchStarted = false;
+    let saveConfirmed = false;
+
+    try {
+      // Confirm the current authenticated identity.
+
+      await getCurrentAccessToken();
+
+      // Convert form data to the API request format.
+
+      const changes = buildProfileChanges(form);
+
+      // Upload a new image only when one has been selected.
+
+      if (selectedImage) {
+        changes.imagePath = await uploadVendorImage(
+          supabase,
+          profile.id,
+          selectedImage,
+        );
+      }
+
+      // Obtain the latest token before saving.
+
+      const token = await getCurrentAccessToken();
+
+      // Save profile details and business hours.
+
+      patchStarted = true;
+
+      await saveVendorProfile(
+        profile.id,
+        token,
+        changes,
+      );
+
+      saveConfirmed = true;
+
+      // Reload the profile after confirmed database save.
+
+      const latestToken = await getCurrentAccessToken();
+
+      const updatedProfile = await fetchVendorProfile(
+        profile.id,
+        latestToken,
+      );
+
+      // Update local form state.
+
+      setForm({
+        name: updatedProfile.name,
+        cuisine: updatedProfile.cuisine,
+        description: updatedProfile.description,
+        businessHours: initializeBusinessHours(
+          updatedProfile.businessHours,
+        ),
+      });
+
+      onProfileSaved(updatedProfile);
+
+      setSelectedImage(null);
+      setImageError("");
+
+      setSaveMessage("Profile saved successfully.");
+
+    } catch (error) {
+      if (saveConfirmed) {
+        setReloadRequired(true);
+
+        setSaveMessage("Profile saved successfully.");
+
+        setSaveError(
+          "Could not reload the latest profile. Refresh the page before editing again.",
+        );
+
+      } else if (
+        patchStarted &&
+        !(
+          error instanceof VendorProfileRequestError &&
+          [400, 401, 403, 413].includes(error.status)
+        )
+      ) {
+        setReloadRequired(true);
+
+        setSaveError(
+          "The save outcome could not be confirmed. Refresh the page before trying again.",
+        );
+
+      } else {
+        setSaveError(
+          error.message || "Could not save the vendor profile.",
+        );
+      }
+
+    } finally {
+      saveLock.current = false;
+      setSaving(false);
+    }
+  }
 
   return (
     <form
-      className="vendor-profile__form"
-      onSubmit={(event) => event.preventDefault()}
+      className="vendor-profile__editor"
+      onSubmit={handleSubmit}
+      aria-busy={saving}
     >
+      <fieldset
+        className="vendor-profile__form"
+        disabled={saving || reloadRequired}
+      >
       <div className="vendor-profile__column">
         <div className="vendor-profile__field">
           <label htmlFor="vendor-name">Name</label>
@@ -265,9 +457,9 @@ export default function VendorProfileForm({ profile }) {
             JPG, PNG or WebP. Max 5 MiB.
           </p>
 
-          {selectedImage && (
+          {(selectedImage || imageError) && (
             <div className="vendor-profile__image-selection">
-              <p>{selectedImage.name}</p>
+              {selectedImage && <p>{selectedImage.name}</p>}
 
               <button
                 type="button"
@@ -377,6 +569,40 @@ export default function VendorProfileForm({ profile }) {
             </div>
           </div>
       </div>
-    </form>
+    </fieldset>
+
+    <div className="vendor-profile__save-area">
+      {saveMessage && (
+        <p
+          role="status"
+          className="vendor-profile__save-success"
+        >
+          {saveMessage}
+        </p>
+      )}
+
+      {saveError && (
+        <p
+          role="alert"
+          className="vendor-profile__error"
+        >
+          {saveError}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        className="vendor-profile__save-button"
+        disabled={
+          saving ||
+          reloadRequired ||
+          Boolean(imageError) ||
+          Object.keys(errors).length > 0
+        }
+      >
+        {saving ? "Saving..." : "Save"}
+      </button>
+    </div>
+  </form>
   );
 }
