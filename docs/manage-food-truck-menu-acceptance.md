@@ -33,7 +33,7 @@ From the feature worktree root, start the preview with Node 24 and the existing 
 node frontend/acceptance/staff-menu-auth-preview.mjs
 ```
 
-The preview listens on `127.0.0.1:4178` and runs the app's normal login page, protected route, Express app and vendor authorization middleware. A loopback HTTP fixture supplies Auth and PostgREST responses. The menu fixture only supports reads. Use a fresh browser profile or clear site data for `127.0.0.1:4178` between identities.
+The preview listens on `127.0.0.1:4178` and runs the app's normal login page, protected route, Express app and vendor authorization middleware. A loopback HTTP fixture supplies Auth and PostgREST responses. Vendor 1 menu changes stay in fixture memory until the preview process stops. Use a fresh browser profile or clear site data for `127.0.0.1:4178` between identities.
 
 | Case | Steps | Expected result |
 | --- | --- | --- |
@@ -49,4 +49,25 @@ The feature changes were applied without conflicts to an isolated copy of `origi
 
 Isolated PostgreSQL verified the migration and rollback, direct RPC permissions, six independent Read Committed connections, allocation conflict and exhaustion, and retention of saved items on rollback. The authorization preview's local HTTP smoke test returned visitor `401`, customer `403`, cross-vendor operator `403` and assigned operator `200`. The story owner separately confirmed TC13, TC14-A and TC14-B passed in the browser.
 
-Patrick's shared vendor layout and Victor's Dashboard were absent from the checked remote refs. The standalone protected Menu route is available for their navigation integration. Staging will need the approved SQL migration before staff-menu acceptance.
+The results above cover the standalone Menu page. Staging will need the approved SQL migration before staff-menu acceptance.
+
+## Shared vendor layout integration acceptance
+
+The shared layout comes from !54 at `0ae2d1a` and reached `development` through !55 at `3958108`. The story owner confirmed **10/10 PASS, 0 FAIL, 0 PENDING** for local manual layout integration acceptance. The previous **18/18 PASS** remains the standalone Menu acceptance record. Staging acceptance is pending.
+
+The integrated Node 24 run passed 244 frontend tests, 99 backend tests, 4 staff workflow tests and 11 deployment tests. Isolated PostgreSQL verified the migration, permissions, concurrent allocation and rollback. The production build excluded acceptance fixtures. The local HTTP smoke test verified sign-in, guest and forbidden responses, and creating, editing and toggling fixture items through Express.
+
+| Check | Steps and expected result | Status |
+| --- | --- | --- |
+| Sidebar navigation | The active **Menu** link opens vendor 1 with one navigation and one Menu heading. | PASS |
+| Direct URL and refresh | [Vendor 1 Menu](http://127.0.0.1:4178/vendors/1/manage-menu) loads directly and after refresh, with saved fixture items intact. | PASS |
+| Login return | The signed-out visit prompts for login before any staff menu request. Signing in returns to the original URL with Menu active. | PASS |
+| Customer authorization | `customer@fixture.test` receives `403` on vendor 1. Menu rows and editing are unavailable. | PASS |
+| Cross-vendor authorization | The assigned operator can open vendor 1. [Vendor 2 Menu](http://127.0.0.1:4178/vendors/2/manage-menu) returns `403` and shows no vendor 1 rows. | PASS |
+| Create item | A valid new item appears and is retained after refreshing. | PASS |
+| Edit item | Updated fields persist after refreshing. | PASS |
+| Availability | Both toggle directions persist, and the latest saved status appears after refresh. | PASS |
+| Desktop layout | The sidebar, list and editor render together without duplicate navigation or headings. | PASS |
+| Mobile layout | Navigation wraps and the list, editor and controls remain usable without horizontal scrolling. | PASS |
+
+The final branch was checked against the accepted integration snapshot. Application and fixture files match byte for byte. The final Node 24 regression run and targeted routing and authorization checks also passed after transfer. See the [Staging migration runbook](manage-food-truck-menu-staging.md) for the separate database approval and release checks.
