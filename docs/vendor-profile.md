@@ -241,3 +241,69 @@ The implementation retains API-level authorization and database-level RLS. No se
 - Location map presentation.
 - Verification of location access for unpublished vendors.
 - Complete functional, authorization and integration testing during the final story review.
+
+## 15. Vendor Profile Editor
+
+### Frontend Implementation
+
+The vendor profile page has been extended from a read-only view to an editable form based on the Figma prototype.
+
+Implemented features include:
+
+- Controlled input fields for vendor name, cuisine and description.
+- Separate editable form state and original profile data.
+- Local image selection and preview.
+- Image MIME type and file size validation.
+- Weekly business hours editing.
+- Open, Closed and Not set business hours states.
+- Client-side field validation and error messages.
+- Read-only vendor location map using React Leaflet and OpenStreetMap.
+- Responsive two-column layout using the existing application branding.
+
+### Image Handling
+
+Selected images are stored temporarily as File objects. Object URLs are used for local previews and revoked when no longer required.
+
+Supported image types are JPEG, PNG and WebP, with a maximum file size of 5 MiB.
+
+Image selection does not upload files to Supabase Storage or modify existing image references.
+
+### Business Hours
+
+Each weekday supports one opening period.
+
+- Open: Opening and closing times are required.
+- Closed: The vendor is explicitly closed for the day.
+- Not set: No business hours record has been configured.
+
+Existing business hours records cannot be changed to Not set because database DELETE privileges have not been granted.
+
+Overnight opening periods are not supported.
+
+### Client-side Validation
+
+The form checks required text fields, proposed text length limits, image restrictions and business hours validity.
+
+The proposed text limits are 100 characters for name, 50 for cuisine and 1000 for description, subject to team confirmation.
+
+Client-side validation is intended to improve usability and must not replace server-side validation or database constraints.
+
+### Component Structure
+
+- `VendorProfilePage.jsx`: Profile loading and authentication state.
+- `VendorProfileForm.jsx`: Editable fields, form state and validation.
+- `VendorLocationMap.jsx`: Read-only location map.
+- `vendorProfile.css`: Profile-specific styling.
+
+### Outstanding Work
+
+- Save button and form submission.
+- Backend PATCH API and server-side validation.
+- Atomic database updates.
+- Image upload and replacement.
+- Database-level text constraints.
+- Preservation of unsaved form changes during token refresh.
+- Save feedback and public profile updates.
+- Comprehensive functional and security testing.
+
+The profile editor currently supports local editing only. Changes are not persisted to the database.
