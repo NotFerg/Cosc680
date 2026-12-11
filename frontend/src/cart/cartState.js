@@ -6,11 +6,7 @@ export const INITIAL_CART_STATE = {
 const MAX_QUANTITY = 2147483647;
 
 export function isValidQuantity(quantity) {
-  return (
-    Number.isInteger(quantity) &&
-    quantity > 0 &&
-    quantity <= MAX_QUANTITY
-  );
+  return Number.isInteger(quantity) && quantity > 0 && quantity <= MAX_QUANTITY;
 }
 
 export function addItem(cart, vendorId, item) {
@@ -33,7 +29,7 @@ export function addItem(cart, vendorId, item) {
   }
 
   const existingItem = cart.items.find(
-    (entry) => entry.itemNo === item.item_no
+    (entry) => entry.itemNo === item.item_no,
   );
 
   if (existingItem) {
@@ -46,9 +42,7 @@ export function addItem(cart, vendorId, item) {
     return {
       ...cart,
       items: cart.items.map((entry) =>
-        entry.itemNo === item.item_no
-          ? { ...entry, quantity }
-          : entry
+        entry.itemNo === item.item_no ? { ...entry, quantity } : entry,
       ),
     };
   }
@@ -62,6 +56,7 @@ export function addItem(cart, vendorId, item) {
         name: item.name,
         priceNzd: item.price_nzd,
         quantity: 1,
+        description: item.description ?? "",
       },
     ],
   };
@@ -79,17 +74,13 @@ export function updateQuantity(cart, itemNo, quantity) {
   return {
     ...cart,
     items: cart.items.map((entry) =>
-      entry.itemNo === itemNo
-        ? { ...entry, quantity }
-        : entry
+      entry.itemNo === itemNo ? { ...entry, quantity } : entry,
     ),
   };
 }
 
 export function removeItem(cart, itemNo) {
-  const items = cart.items.filter(
-    (entry) => entry.itemNo !== itemNo
-  );
+  const items = cart.items.filter((entry) => entry.itemNo !== itemNo);
 
   if (items.length === cart.items.length) {
     return cart;

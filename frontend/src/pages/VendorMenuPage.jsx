@@ -16,7 +16,6 @@ export default function VendorMenuPage() {
 
 function VendorMenu({ vendorId }) {
   const [details, setDetails] = useState(undefined);
-  console.log("DEETS 1", details);
   const [unavailable, setUnavailable] = useState(false);
   const { cart, addCartItem, isCartLocked, isSubmitting } = useCart();
 
