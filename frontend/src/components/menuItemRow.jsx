@@ -12,17 +12,17 @@ export default function MenuItemRow({ item, onAdd, canAdd = true }) {
         aria-hidden='true'
       />
       <div className='flex-grow-1 text-break'>
-        <h3 className='h6 fw-semibold mb-0'>{item.name}</h3>
-        <p className='mb-0'>{priceFormat.format(item.price_nzd)}</p>
+        <h3 className='h6 albert-sans-300 mb-0'>{item.name}</h3>
+        <p className='mb-0 albert-sans-300'>
+          {priceFormat.format(item.price_nzd)}
+        </p>
 
         {item.description && (
-          <p className='small text-body-secondary mt-1 mb-0'>
-            {item.description}
-          </p>
+          <p className='small albert-sans-400 mt-1 mb-0'>{item.description}</p>
         )}
 
         {item.is_available === false && (
-          <span className='badge text-bg-secondary mt-1'>Sold out</span>
+          <span className='badge albert-sans-400 mt-1'>Sold out</span>
         )}
       </div>
 

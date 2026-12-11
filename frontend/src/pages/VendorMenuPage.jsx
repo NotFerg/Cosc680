@@ -91,14 +91,14 @@ function VendorMenu({ vendorId }) {
             {details === null && (
               <p role='status'>Could not load vendor details.</p>
             )}
-            <p className='mb-2 albert-sans-300'>
+            <p className='mb-2 albert-sans-400'>
               {getFoodTruckStatus(details?.status).label}
             </p>
-            <p className='mb-2 albert-sans-300'>~{waitLabel}</p>
+            <p className='mb-2 albert-sans-400'>~{waitLabel}</p>
           </>
         )}
-        <p className='mb-2 albert-sans-300'>Operating Hours</p>
-        <p className='mb-2 albert-sans-300'>{details?.location_label}</p>
+        <p className='mb-2 albert-sans-400'>Operating Hours</p>
+        <p className='mb-2 albert-sans-400'>{details?.location_label}</p>
       </header>
       <h2>Menu</h2>
 

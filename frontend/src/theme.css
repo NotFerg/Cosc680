@@ -1,6 +1,6 @@
 :root {
   --chow-cream: #fff9eb;
-  --chow-red: #F84E37;
+  --chow-red: #f84e37;
   --chow-brown: #442913;
 }
 
@@ -8,7 +8,7 @@
   font-family: "Bagel Fat One", system-ui;
   font-weight: 400;
   font-style: normal;
-  color: #F84E37;
+  color: #f84e37;
 }
 
 .albert-sans-300 {
@@ -19,12 +19,21 @@
   color: #442913;
 }
 
-a{
+.albert-sans-400 {
+  font-family: "Albert Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  font-style: normal;
   color: #442913;
 }
 
-* { box-sizing: border-box; }
+a {
+  color: #442913;
+}
 
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -75,7 +84,9 @@ body {
   font-family: var(--font-display);
   font-size: 1.35rem;
   cursor: pointer;
-  transition: transform 0.12s ease, filter 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    filter 0.12s ease;
 }
 .auth {
   max-width: 760px;
@@ -153,7 +164,9 @@ body {
   font-size: 0.85rem;
   background: var(--chow-brown);
   color: var(--chow-cream);
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 .register__toggle.is-on {
   background: #fff;
