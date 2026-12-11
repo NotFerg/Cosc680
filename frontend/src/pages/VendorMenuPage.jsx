@@ -79,7 +79,7 @@ function VendorMenu({ vendorId }) {
       : "Estimated wait time unavailable";
 
   return (
-    <div className='Container'>
+    <div className='container py-3 px-3'>
       <header className='mb-3'>
         <h1 className='text-break bagel-fat-one-regular'>
           {details?.name ?? "Vendor details"}
@@ -98,7 +98,7 @@ function VendorMenu({ vendorId }) {
           </>
         )}
         <p className='mb-2 albert-sans-300'>Operating Hours</p>
-        <p className='mb-2 albert-sans-300'>Location</p>
+        <p className='mb-2 albert-sans-300'>{details?.location_label}</p>
       </header>
       <h2>Menu</h2>
 

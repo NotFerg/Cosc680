@@ -71,6 +71,16 @@ export function createVendorDetailReader({
     );
     const status = normalizeVendorStatus(statusRow?.status);
 
+    const location = await readOptionalDetail(
+      supabase
+        .from("vendor_locations")
+        .select("location_label")
+        .eq("vendor_id", vendorId),
+      "location_label",
+      vendorId,
+      timeoutMs,
+    );
+
     // Enable the optional read only once the producer and freshness policy are approved.
     // const estimatedWaitMinutes = isWaitEstimateCurrent
     //   ? await readWaitEstimate(vendorId, status, isWaitEstimateCurrent, timeoutMs)
@@ -84,7 +94,12 @@ export function createVendorDetailReader({
       timeoutMs,
     );
 
-    return { ...vendor, status, estimatedWaitMinutes };
+    return {
+      ...vendor,
+      status,
+      estimatedWaitMinutes,
+      location_label: location?.location_label ?? null,
+    };
   };
 }
 
