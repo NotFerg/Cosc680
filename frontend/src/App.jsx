@@ -9,9 +9,14 @@ import { AccountPage } from "./pages/AccountPage.jsx";
 import { OrderStatusPage } from "./pages/OrderStatusPage.jsx";
 
 import VendorOrdersPage from "./features/staff-orders/VendorOrdersPage.jsx";
+import StaffMenuPage from "./features/staff-menu/StaffMenuPage.jsx";
 
 const StaffOrdersPreview = import.meta.env.DEV
   ? lazy(() => import("./features/staff-orders/StaffOrdersPreview.jsx"))
+  : null;
+
+const StaffMenuPreview = import.meta.env.DEV
+  ? lazy(() => import("./features/staff-menu/StaffMenuPreview.jsx"))
   : null;
 
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
@@ -43,6 +48,7 @@ export default function App() {
       "/signup",
       "/reset-password",
       "/vendor-home",
+      "/preview/staff-menu",
     ].includes(pathname);
   return (
     <CartProvider>
@@ -69,6 +75,17 @@ export default function App() {
             element={
               <Suspense fallback={<p role='status'>Loading order queue…</p>}>
                 <StaffOrdersPreview />
+              </Suspense>
+            }
+          />
+        )}
+
+        {StaffMenuPreview && (
+          <Route
+            path='/preview/staff-menu'
+            element={
+              <Suspense fallback={<p role='status'>Loading menu…</p>}>
+                <StaffMenuPreview />
               </Suspense>
             }
           />
@@ -103,7 +120,7 @@ export default function App() {
 
             <Route
               path='manage-menu'
-              element={<VendorPagePlaceholder title="Menu" />}
+              element={<StaffMenuPage />}
             />
 
             <Route
