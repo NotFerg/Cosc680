@@ -59,41 +59,45 @@ function openVendorQueue() {
   </MemoryRouter>)
 }
 
+async function expectStep(label) {
+  await waitFor(() => expect(screen.getByRole('button', { name: label }).getAttribute('aria-current')).toBe('step'))
+}
+
 it('refreshes the selected order through the staff API and removes it after collection', async () => {
   openVendorQueue()
-  const card = await screen.findByRole('button', { name: /order-002.*Received/ })
+  const card = await screen.findByRole('link', { name: /#new.*Received/ })
   expect(card.querySelector('time').dateTime).toBe('2026-11-30T00:30:00Z')
   fireEvent.click(card)
-  const details = within(screen.getByRole('region', { name: 'Order details' }))
+  const details = within(screen.getByRole('main'))
   expect(details.getByText('Test soup')).toBeTruthy()
-  expect(details.getByText('Quantity: 2')).toBeTruthy()
-  expect(details.getByText(/NZD\s*15\.02/)).toBeTruthy()
+  expect(details.getByText('× 2')).toBeTruthy()
+  expect(details.getByText('$15.02')).toBeTruthy()
 
   const order = fixture.orders.find(row => row.id === 'new')
   order.status = 'ready_for_pickup'
   const refresh = screen.getByRole('button', { name: 'Refresh' })
   fireEvent.click(refresh)
-  await screen.findByRole('button', { name: /order-002.*Ready for Pickup/ })
-  expect(details.getByText('Ready for Pickup')).toBeTruthy()
+  await expectStep('Ready for Pickup')
   expect(details.getByText('Test soup')).toBeTruthy()
 
   order.status = 'collected'
   fireEvent.click(refresh)
-  await details.findByText('The selected order is no longer available.')
-  expect(screen.queryByRole('button', { name: /order-002/ })).toBeNull()
+  await expectStep('Collected')
+  fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }))
+  expect(screen.queryByRole('link', { name: /#new/ })).toBeNull()
   expect(details.queryByText('Test soup')).toBeNull()
-  expect(requests).toEqual(Array(3).fill(['GET', '/api/vendors/1/orders', 'Bearer employee', 200]))
+  expect(requests).toEqual(Array(3).fill(['GET', '/api/vendors/1/orders?list=dashboard', 'Bearer employee', 200]))
   fireEvent.click(screen.getByRole('button', { name: 'Completed orders' }))
-  fireEvent.click(await screen.findByRole('button', { name: /order-002.*Collected/ }))
-  expect(within(screen.getByRole('region', { name: 'Order details' })).getByText('Test soup')).toBeTruthy()
-  expect(requests.at(-1)).toEqual(['GET', '/api/vendors/1/orders?list=completed', 'Bearer employee', 200])
+  fireEvent.click(await screen.findByRole('link', { name: /#new.*Collected/ }))
+  expect(within(screen.getByRole('main')).getByText('Test soup')).toBeTruthy()
+  await waitFor(() => expect(requests.at(-1)).toEqual(['GET', '/api/vendors/1/orders?list=dashboard&history=1', 'Bearer employee', 200]))
 })
 
 it('persists each employee action through Express and reloads the collected order and its items', async () => {
   const order = fixture.orders.find(row => row.id === 'new')
   order.id = '7d731dbd-56ef-4a36-83ec-e028b355cc33'
   openVendorQueue()
-  fireEvent.click(await screen.findByRole('button', { name: /order-002.*Received/ }))
+  fireEvent.click(await screen.findByRole('link', { name: new RegExp(order.id + '.*Received') }))
   const steps = [
     ['Preparing', 'preparing'],
     ['Ready for Pickup', 'ready_for_pickup'],
@@ -101,34 +105,31 @@ it('persists each employee action through Express and reloads the collected orde
   ]
   for (const [label, status] of steps) {
     fireEvent.click(screen.getByRole('button', { name: label, exact: true }))
-    if (status === 'collected') {
-      await within(screen.getByRole('region', { name: 'Order details' })).findByText('The selected order is no longer available.')
-    } else {
-      await screen.findByRole('button', { name: new RegExp('order-002.*' + label) })
-      expect(within(screen.getByRole('region', { name: 'Order details' })).getByText('Test soup')).toBeTruthy()
-    }
+    await expectStep(label)
+    expect(screen.getByText('Test soup')).toBeTruthy()
     expect(order.status).toBe(status)
   }
   expect(requests.filter(([method]) => method === 'PATCH')).toEqual(
     Array(3).fill(['PATCH', '/api/vendors/1/orders/' + order.id + '/status', 'Bearer employee', 200]))
   fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
-  await waitFor(() => expect(requests.at(-1)).toEqual(['GET', '/api/vendors/1/orders', 'Bearer employee', 200]))
+  await waitFor(() => expect(requests.at(-1)).toEqual(['GET', '/api/vendors/1/orders?list=dashboard', 'Bearer employee', 200]))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh' }).disabled).toBe(false))
-  expect(screen.queryByRole('button', { name: /order-002/ })).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }))
+  expect(screen.queryByRole('link', { name: new RegExp(order.id) })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Completed orders' }))
-  fireEvent.click(await screen.findByRole('button', { name: /order-002.*Collected/ }))
-  const details = within(screen.getByRole('region', { name: 'Order details' }))
+  fireEvent.click(await screen.findByRole('link', { name: new RegExp(order.id + '.*Collected') }))
+  const details = within(screen.getByRole('main'))
   expect(details.getByText('Test soup')).toBeTruthy()
-  expect(details.getByText(/NZD\s*15\.02/)).toBeTruthy()
-  expect(details.queryByRole('button', { name: 'Collected' })).toBeNull()
+  expect(details.getByText('$15.02')).toBeTruthy()
+  expect(details.getByRole('button', { name: 'Collected' }).disabled).toBe(true)
 })
 
 it('clears visible orders when a signed-in operator refreshes after their assignment is removed', async () => {
   openVendorQueue()
-  fireEvent.click(await screen.findByRole('button', { name: /order-002.*Received/ }))
-  const details = within(screen.getByRole('region', { name: 'Order details' }))
+  fireEvent.click(await screen.findByRole('link', { name: /#new.*Received/ }))
+  const details = within(screen.getByRole('main'))
   expect(details.getByText('Test soup')).toBeTruthy()
-  expect(details.getByText(/NZD\s*15\.02/)).toBeTruthy()
+  expect(details.getByText('$15.02')).toBeTruthy()
 
   const previousCalls = fixture.requests.length
   expect(fixture.assignedVendorIds.delete(1)).toBe(true)
@@ -136,20 +137,20 @@ it('clears visible orders when a signed-in operator refreshes after their assign
 
   expect((await screen.findByRole('alert')).textContent).toMatch(/do not have access/i)
   expect(requests).toEqual([
-    ['GET', '/api/vendors/1/orders', 'Bearer employee', 200],
-    ['GET', '/api/vendors/1/orders', 'Bearer employee', 403],
+    ['GET', '/api/vendors/1/orders?list=dashboard', 'Bearer employee', 200],
+    ['GET', '/api/vendors/1/orders?list=dashboard', 'Bearer employee', 403],
   ])
   const refreshCalls = fixture.requests.slice(previousCalls)
   expect(refreshCalls.map(call => call.url.pathname)).toEqual(['/auth/v1/user', '/rest/v1/profiles', '/rest/v1/vendor_staff'])
-  expect(screen.queryAllByRole('button', { name: /^order-\d/ })).toHaveLength(0)
-  expect(details.queryByText('order-002')).toBeNull()
+  expect(screen.queryAllByRole('link', { name: /^#\d/ })).toHaveLength(0)
+  expect(details.queryByText(/#new/)).toBeNull()
   expect(details.queryByText('Test soup')).toBeNull()
-  expect(details.queryByText(/NZD\s*15\.02/)).toBeNull()
+  expect(details.queryByText('$15.02')).toBeNull()
 })
 
 it('recovers the latest order through the API after a failed refresh', async () => {
   openVendorQueue()
-  const card = await screen.findByRole('button', { name: /order-002.*Received/ })
+  const card = await screen.findByRole('link', { name: /#new.*Received/ })
   fireEvent.click(card)
   const refresh = screen.getByRole('button', { name: 'Refresh' })
   const readNormally = fixture.handleSupabase
@@ -167,9 +168,8 @@ it('recovers the latest order through the API after a failed refresh', async () 
   fixture.handleSupabase = readNormally
   fixture.orders.find(order => order.id === 'new').status = 'preparing'
   fireEvent.click(refresh)
-  const details = within(screen.getByRole('region', { name: 'Order details' }))
-  await screen.findByRole('button', { name: /order-002.*Preparing/ })
-  expect(details.getByText('Preparing')).toBeTruthy()
+  const details = within(screen.getByRole('main'))
+  await expectStep('Preparing')
   expect(details.getByText('Test soup')).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
   expect(requests.map(request => request[3])).toEqual([200, 503, 200])

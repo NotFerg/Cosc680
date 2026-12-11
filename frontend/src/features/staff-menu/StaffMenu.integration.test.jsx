@@ -73,12 +73,12 @@ it.each(["17", "017"])("requires sign-in for vendor %s, then returns to the dire
 });
 
 it("opens Menu from Patrick's sidebar without a second navigation or heading", async () => {
-  const fetchMenu = vi.fn().mockResolvedValue(Response.json([item]));
+  const fetchMenu = vi.fn(async url => Response.json(url.endsWith("/staff-menu") ? [item] : []));
   renderMenu("/vendors/1", { fetchMenu });
   await screen.findByRole("heading", { name: "Dashboard" });
   const menu = within(vendorNavigation()).getByRole("link", { name: "Menu" });
   expect(menu.getAttribute("href")).toBe("/vendors/1/manage-menu");
-  expect(fetchMenu).not.toHaveBeenCalled();
+  expect(fetchMenu.mock.calls.some(([url]) => url.endsWith("/staff-menu"))).toBe(false);
   fireEvent.click(menu);
   expect(await screen.findByRole("heading", { name: item.name })).toBeTruthy();
   expect(menu.getAttribute("aria-current")).toBe("page");

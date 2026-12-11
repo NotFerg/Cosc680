@@ -8,6 +8,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 
 import { MemoryRouter, useLocation } from "react-router";
@@ -100,7 +101,7 @@ describe("Protected route integration", () => {
       .fn()
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockResolvedValueOnce(Response.json([order]))
-      .mockResolvedValueOnce(Response.json([]))
+      .mockResolvedValueOnce(Response.json([order]))
       .mockResolvedValueOnce(Response.json([order]))
       .mockResolvedValueOnce(new Response(null, { status: 403 }));
     vi.stubGlobal("fetch", fetchOrders);
@@ -111,34 +112,21 @@ describe("Protected route integration", () => {
 
     expect((await screen.findByRole("alert")).textContent).toMatch(/refresh/i);
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: /order-001.*Ready for Pickup/i,
-      }),
-    );
+    const row = await screen.findByRole("link", { name: /#order-a.*Ready for Pickup/i });
+    expect(screen.getByTestId("current-path").textContent).toBe("/vendors/17/dashboard");
+    expect(screen.queryByRole("link", { name: "Orders" })).toBeNull();
+    expect(screen.getByText("Daily Sales")).toBeTruthy();
+    fireEvent.click(row);
     expect(screen.getByText("Pie")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Collected" })).toBeTruthy();
-    const completed = screen.getByRole("button", { name: "Completed orders" });
-    fireEvent.click(completed);
+    expect(screen.getByRole("button", { name: "Collected" }).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("link", { name: /.+Dashboard$/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Completed orders" }));
     expect(await screen.findByText("No completed orders.")).toBeTruthy();
-    expect(
-      screen
-        .getByRole("button", { name: "Completed orders" })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
-    expect(fetchOrders).toHaveBeenLastCalledWith(
-      expect.stringContaining("/17/orders?list=completed"),
-      expect.any(Object),
-    );
     expect(screen.queryByText("Pie")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Current orders" }));
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: /order-001.*Ready for Pickup/i,
-      }),
-    );
+    fireEvent.click(await screen.findByRole("link", { name: /#order-a.*Ready for Pickup/i }));
     expect(fetchOrders).toHaveBeenCalledWith(
-      expect.stringMatching(/\/api\/vendors\/17\/orders$/),
+      expect.stringMatching(/\/api\/vendors\/17\/orders\?list=dashboard$/),
       expect.objectContaining({
         headers: { Authorization: "Bearer mock-access-token" },
       }),
@@ -146,7 +134,7 @@ describe("Protected route integration", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/access/i);
-    expect(screen.queryByText("order-001")).toBeNull();
+    expect(screen.queryByText(/#order-a/)).toBeNull();
     expect(screen.queryByText("Pie")).toBeNull();
   });
 
@@ -169,39 +157,30 @@ describe("Protected route integration", () => {
         order.status = JSON.parse(options.body).status;
         return Response.json({ id: order.id, status: order.status });
       }
-      return Response.json(
-        url.endsWith("?list=completed") === (order.status === "collected")
-          ? [order]
-          : [],
-      );
+      return Response.json([order]);
     });
     vi.stubGlobal("fetch", fetchOrders);
     renderApplication(
       createMockClient(createSession()).client,
       "/vendors/17/orders",
     );
-    fireEvent.click(
-      await screen.findByRole("button", { name: /order-007.*Received/ }),
-    );
+    fireEvent.click(await screen.findByRole("link", { name: new RegExp(order.id + ".*Received") }));
+    expect(screen.getByText("#" + order.id)).toBeTruthy();
+    expect(screen.queryByText("#007")).toBeNull();
+    expect(screen.getByRole("button", { name: "Collected" }).disabled).toBe(true);
     for (const label of ["Preparing", "Ready for Pickup", "Collected"]) {
       expect(screen.getByText("Pie")).toBeTruthy();
-      fireEvent.click(
-        await screen.findByRole("button", { name: label, exact: true }),
-      );
-      if (label !== "Collected")
-        await screen.findByRole("button", {
-          name: new RegExp("order-007.*" + label),
-        });
+      const action = screen.getByRole("button", { name: label });
+      expect(action.disabled).toBe(false);
+      fireEvent.click(action);
+      await waitFor(() => expect(action.getAttribute("aria-current")).toBe("step"));
     }
+    fireEvent.click(screen.getByRole("link", { name: "Dashboard" }));
     await screen.findByText("No active orders.");
     fireEvent.click(screen.getByRole("button", { name: "Completed orders" }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: /order-007.*Collected/ }),
-    );
+    fireEvent.click(await screen.findByRole("link", { name: new RegExp(order.id + ".*Collected") }));
     expect(screen.getByText("Pie")).toBeTruthy();
-    expect(
-      screen.queryByRole("button", { name: "Collected", exact: true }),
-    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Collected" }).disabled).toBe(true);
     expect(
       fetchOrders.mock.calls
         .filter(([, options]) => options.method === "PATCH")

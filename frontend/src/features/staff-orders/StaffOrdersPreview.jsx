@@ -50,7 +50,7 @@ function createPreviewSource(scenario) {
 
 function ScenarioWorkspace({ scenario, children }) {
   const [source] = useState(() => createPreviewSource(scenario))
-  return <StaffOrderWorkspace source={source} initialOrders={mockOrders} preview>{children}</StaffOrderWorkspace>
+  return <StaffOrderWorkspace view={StaffOrders} source={source} initialOrders={mockOrders} preview>{children}</StaffOrderWorkspace>
 }
 
 export default function StaffOrdersPreview({ orders }) {
