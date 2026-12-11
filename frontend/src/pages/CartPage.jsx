@@ -11,7 +11,7 @@ import {
   formatPrice,
 } from "../cart/orderPricing.js";
 import Button from "../components/Button.jsx";
-import CartItemList from "../components/CartItemList.jsx";
+import CartItemRow from "../components/CartItemRow.jsx";
 
 export default function CartPage() {
   const {
@@ -100,7 +100,18 @@ export default function CartPage() {
       <h2 className='bagel-fat-one-regular mb-3 px-2 py-2'>
         Review your order
       </h2>
-      <CartItemList pricingError={pricingError} />
+      <ul className='list-group mb-3'>
+        {cart.items.map((item) => (
+          <CartItemRow
+            key={item.itemNo}
+            item={item}
+            pricingError={pricingError}
+            isCartLocked={isCartLocked}
+            updateCartQuantity={updateCartQuantity}
+            removeCartItem={removeCartItem}
+          />
+        ))}
+      </ul>
       {pricingError ? (
         <div className='alert alert-danger' role='alert'>
           Unable to calculate your order price. Please check your selected
