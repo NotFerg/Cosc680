@@ -373,3 +373,35 @@ Comprehensive functional, security and failure recovery testing remains schedule
 - Storage uploads and database updates are not a single atomic operation.
 - Public-facing vendor information updates remain outstanding.
 - Complete RPC atomicity, authorization and Storage security testing is required before final story acceptance.
+
+## 17. Vendor Profile Save Feedback
+
+### Implementation
+
+- Added unsaved changes detection by comparing normalized form data against the last confirmed profile data.
+- Disabled the Save button when no effective changes exist.
+- Included image selection and business hours in change detection.
+- Cleared previous save feedback when the operator modifies profile information.
+- Displayed an unsaved changes indicator.
+- Improved saving, success and error feedback.
+- Preserved duplicate submission prevention and uncertain save outcome handling.
+
+### Scope
+
+This implementation is limited to the vendor profile management page. Customer-facing interfaces and public vendor API changes are outside the current implementation scope.
+
+### Known Issue — VP-BUG-01
+
+An intermittent profile reload failure was observed after a confirmed successful save, reportedly following an initial vendor login.
+
+The save operation was confirmed, but the subsequent profile reload failed. The existing error handling correctly disabled further editing and instructed the operator to refresh the page.
+
+The issue could not be consistently reproduced during subsequent attempts.
+
+- Workaround: Refresh the profile page.
+- Root cause: Not yet identified.
+- Status: Deferred to the final story review.
+
+### Remaining Verification
+
+Comprehensive functional testing, authorization testing, database atomicity testing and failure recovery testing will be performed during the final story review.

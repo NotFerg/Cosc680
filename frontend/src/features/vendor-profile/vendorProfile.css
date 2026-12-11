@@ -330,3 +330,9 @@ fieldset.vendor-profile__form {
     width: 100%;
   }
 }
+
+.vendor-profile__unsaved {
+  color: #966018;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
