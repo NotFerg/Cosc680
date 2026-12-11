@@ -149,13 +149,19 @@ export async function listVendorsForMap() {
 export async function listVendors() {
   const query = supabase
     .from("vendors")
-    .select("id,name")
+    .select("id,name,image_path")
     .eq("is_published", true);
   const { data, error } = await query;
   if (error) {
     throw error;
   }
-  return data;
+  return data.map((vendor) => ({
+    ...vendor,
+    imageUrl: vendor.image_path
+      ? supabase.storage.from("vendor-images").getPublicUrl(vendor.image_path)
+          .data.publicUrl
+      : null,
+  }));
 }
 
 export async function listVendor(vendorId) {
