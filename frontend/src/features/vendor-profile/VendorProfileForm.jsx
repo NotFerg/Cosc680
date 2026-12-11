@@ -51,6 +51,17 @@ function initializeBusinessHours(businessHours) {
   });
 }
 
+function initializeProfileForm(profile) {
+  return {
+    name: profile.name,
+    cuisine: profile.cuisine,
+    description: profile.description,
+    businessHours: initializeBusinessHours(
+      profile.businessHours,
+    ),
+  };
+}
+
 function validateProfileForm(form) {
   const errors = {};
 
@@ -117,12 +128,9 @@ export default function VendorProfileForm({
   userId,
   onProfileSaved,
 }) {
-  const [form, setForm] = useState(() => ({
-    name: profile.name,
-    cuisine: profile.cuisine,
-    description: profile.description,
-    businessHours: initializeBusinessHours(profile.businessHours),
-  }));
+  const [form, setForm] = useState(() =>
+    initializeProfileForm(profile),
+  );
 
   const [selectedImage, setSelectedImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -135,6 +143,16 @@ export default function VendorProfileForm({
   const saveLock = useRef(false);
 
   const errors = validateProfileForm(form);
+  const originalChanges = buildProfileChanges(
+    initializeProfileForm(profile),
+  );
+
+  const currentChanges = buildProfileChanges(form);
+
+  const isDirty =
+    selectedImage !== null ||
+    JSON.stringify(currentChanges) !==
+      JSON.stringify(originalChanges);
 
   useEffect(() => {
     if (!selectedImage) {
@@ -149,9 +167,14 @@ export default function VendorProfileForm({
     return () => URL.revokeObjectURL(objectUrl);
   }, [selectedImage]);
 
+  function clearSaveFeedback() {
+    setSaveMessage("");
+    setSaveError("");
+  }
+
   function handleChange(event) {
     const { name, value } = event.target;
-
+    clearSaveFeedback();
     setForm((previous) => ({
       ...previous,
       [name]: value,
@@ -159,6 +182,7 @@ export default function VendorProfileForm({
   }
 
   function handleHoursChange(dayOfWeek, field, value) {
+    clearSaveFeedback();
     setForm((previous) => ({
       ...previous,
       businessHours: previous.businessHours.map((hours) =>
@@ -173,6 +197,7 @@ export default function VendorProfileForm({
     const file = event.target.files?.[0];
 
     if (!file) return;
+    clearSaveFeedback();
 
     // Allow the same file to be selected again.
     event.target.value = "";
@@ -193,6 +218,7 @@ export default function VendorProfileForm({
   }
 
   function handleCancelImage() {
+    clearSaveFeedback();
     setSelectedImage(null);
     setImageError("");
   }
@@ -221,7 +247,7 @@ export default function VendorProfileForm({
 
     // Prevent duplicate or unsafe submissions.
 
-    if (saveLock.current || reloadRequired) return;
+    if (saveLock.current || reloadRequired || !isDirty) return;
 
     if (
       Object.keys(validateProfileForm(form)).length > 0 ||
@@ -286,14 +312,7 @@ export default function VendorProfileForm({
 
       // Update local form state.
 
-      setForm({
-        name: updatedProfile.name,
-        cuisine: updatedProfile.cuisine,
-        description: updatedProfile.description,
-        businessHours: initializeBusinessHours(
-          updatedProfile.businessHours,
-        ),
-      });
+      setForm(initializeProfileForm(updatedProfile));
 
       onProfileSaved(updatedProfile);
 
@@ -572,7 +591,13 @@ export default function VendorProfileForm({
     </fieldset>
 
     <div className="vendor-profile__save-area">
-      {saveMessage && (
+      {saving && (
+        <p role="status">
+          Saving profile...
+        </p>
+      )}
+
+      {!saving && saveMessage && (
         <p
           role="status"
           className="vendor-profile__save-success"
@@ -590,10 +615,24 @@ export default function VendorProfileForm({
         </p>
       )}
 
+      {isDirty &&
+        !saving &&
+        !reloadRequired &&
+        !saveError &&
+        !saveMessage && (
+          <p
+            role="status"
+            className="vendor-profile__unsaved"
+          >
+            Unsaved changes
+          </p>
+        )}
+
       <button
         type="submit"
         className="vendor-profile__save-button"
         disabled={
+          !isDirty ||
           saving ||
           reloadRequired ||
           Boolean(imageError) ||
