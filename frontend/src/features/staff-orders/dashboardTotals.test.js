@@ -26,3 +26,12 @@ it('distinguishes empty sales from unknown collection times and prices', () => {
   expect(dashboardTotals([{ ...legacy, collectionTrackingSince: now }], now).dailySales).toBeNull()
   expect(dashboardTotals([{ ...legacy, collectionTrackingSince: yesterday }], now).dailySales).toBe(0)
 })
+
+it('counts same-day collections and flags older orders with unknown collection times', () => {
+  const fresh = { ...collected, receivedAt: now, collectedAt: null }
+  expect(dashboardTotals([fresh], now).dailySales).toBe(1250)
+  const legacy = { ...collected, id: 2, collectedAt: null }
+  expect(dashboardTotals([legacy, fresh, fresh], now)).toMatchObject({
+    dailySales: null, confirmedSales: 1250,
+  })
+})

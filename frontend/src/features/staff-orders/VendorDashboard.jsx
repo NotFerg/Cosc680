@@ -36,7 +36,9 @@ function Summary({ orders }) {
   return <dl className="vd-summary">
     <div><dt>New Orders</dt><dd>{totals.newOrders}</dd></div>
     <div><dt>Total Orders</dt><dd>{totals.totalOrders ?? 'Unavailable'}</dd></div>
-    <div><dt>Daily Sales</dt><dd>{money(totals.dailySales)}</dd></div>
+    <div><dt>Daily Sales</dt><dd>{totals.dailySales !== null ? money(totals.dailySales)
+      : totals.confirmedSales !== undefined ? <>At least {money(totals.confirmedSales)} <small>(incomplete data)</small></>
+      : 'Incomplete collection data'}</dd></div>
   </dl>
 }
 
@@ -81,7 +83,9 @@ function Details({ order, busy, onUpdate }) {
     </div>
     <div className="vd-info">
       <div>
-        <strong>{order.customerName || 'Customer details unavailable'}</strong>
+        {order.customerName && <strong>{order.customerName}</strong>}
+        {!order.customerName && !order.customerPhone && !order.customerEmail &&
+          <span>No contact details on this order.</span>}
         {order.customerPhone && <div>{order.customerPhone}</div>}
         {order.customerEmail && <div>{order.customerEmail}</div>}
       </div>

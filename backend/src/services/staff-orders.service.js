@@ -27,6 +27,9 @@ function formatOrder(order, list) {
     status: order.status,
     receivedAt: order.created_at,
     ...(list === "dashboard" && {
+      customerName: order.customer_name ?? null,
+      customerEmail: order.customer_email ?? null,
+      customerPhone: order.customer_phone ?? null,
       collectedAt: order.collected_at ?? null,
       collectionTrackingSince: order.collection_tracking_since ?? null,
     }),
@@ -40,6 +43,7 @@ export async function listStaffOrders(client, vendorId, list, history = false) {
   const ascending = list !== "completed";
   const statuses = statusesByList[list];
   const fields = "id,reference,status,created_at,order_items";
+  let contacts = list === "dashboard";
   let tracking = list === "dashboard";
   // Include the entire Auckland business day even on a 25-hour DST day.
   // Exact calendar boundaries are applied when calculating the cards.
@@ -50,7 +54,7 @@ export async function listStaffOrders(client, vendorId, list, history = false) {
   let last;
   while (true) {
     let query = client.from("staff_order_queue")
-      .select(tracking ? fields + ",collected_at,collection_tracking_since" : fields, { count: "exact" })
+      .select(fields + (tracking ? ",collected_at,collection_tracking_since" : "") + (contacts ? ",customer_name,customer_phone,customer_email" : ""), { count: "exact" })
       .eq("vendor_id", vendorId)
       .in("status", statuses)
       .order("created_at", { ascending })
@@ -70,6 +74,10 @@ export async function listStaffOrders(client, vendorId, list, history = false) {
     }
     const { data, count, error } = await query;
     // Pre-migration installations lack the two collection columns.
+    if (contacts && !last && error?.code === "42703") {
+      contacts = false;
+      continue;
+    }
     if (tracking && !last && error?.code === "42703") {
       tracking = false;
       continue;
