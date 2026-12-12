@@ -69,8 +69,7 @@ export function createStaffOrderFixture({ collectionTracking = true } = {}) {
       if (recent) {
         const since = recent.split("created_at.gte.")[1].split(",")[0];
         rows = rows.filter(row => row.status !== "collected" || row.created_at >= since ||
-          row.collected_at >= since || row.collection_tracking_since >= since ||
-          (!row.collected_at && !row.collection_tracking_since));
+          row.collected_at >= since);
       }
       const cursor = filters.find(filter => filter.startsWith("(created_at."));
       if (cursor) {

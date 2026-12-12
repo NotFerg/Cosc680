@@ -36,9 +36,7 @@ function Summary({ orders }) {
   return <dl className="vd-summary">
     <div><dt>New Orders</dt><dd>{totals.newOrders}</dd></div>
     <div><dt>Total Orders</dt><dd>{totals.totalOrders ?? 'Unavailable'}</dd></div>
-    <div><dt>Daily Sales</dt><dd>{totals.dailySales !== null ? money(totals.dailySales)
-      : totals.confirmedSales !== undefined ? <>At least {money(totals.confirmedSales)} <small>(incomplete data)</small></>
-      : 'Incomplete collection data'}</dd></div>
+    <div><dt>Daily Sales</dt><dd title="Total for orders confirmed as collected today, in Christchurch local time">{totals.dailySales === null ? '—' : money(totals.dailySales)}</dd></div>
   </dl>
 }
 

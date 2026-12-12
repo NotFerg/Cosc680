@@ -31,7 +31,6 @@ function formatOrder(order, list) {
       customerEmail: order.customer_email ?? null,
       customerPhone: order.customer_phone ?? null,
       collectedAt: order.collected_at ?? null,
-      collectionTrackingSince: order.collection_tracking_since ?? null,
     }),
     items,
     totalCents: Number.isSafeInteger(total) ? total : null,
@@ -54,7 +53,7 @@ export async function listStaffOrders(client, vendorId, list, history = false) {
   let last;
   while (true) {
     let query = client.from("staff_order_queue")
-      .select(fields + (tracking ? ",collected_at,collection_tracking_since" : "") + (contacts ? ",customer_name,customer_phone,customer_email" : ""), { count: "exact" })
+      .select(fields + (tracking ? ",collected_at" : "") + (contacts ? ",customer_name,customer_phone,customer_email" : ""), { count: "exact" })
       .eq("vendor_id", vendorId)
       .in("status", statuses)
       .order("created_at", { ascending })
@@ -65,8 +64,6 @@ export async function listStaffOrders(client, vendorId, list, history = false) {
         "status.neq.collected",
         "created_at.gte." + since,
         "collected_at.gte." + since,
-        "collection_tracking_since.gte." + since,
-        "and(collected_at.is.null,collection_tracking_since.is.null)",
       ].join(","));
     }
     if (last) {

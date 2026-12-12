@@ -50,12 +50,13 @@
   border-radius: 1.1rem;
   background: white;
   padding: clamp(.55rem, 1.7cqw, 1.1rem);
-  min-height: clamp(6rem, 20cqw, 10rem);
+  box-sizing: border-box;
+  min-height: clamp(5rem, 12cqw, 7rem);
 }
 .vd-summary dd {
   margin: auto 0;
   text-align: center;
-  font-size: clamp(1rem, 5.2cqw, 3.3rem);
+  font-size: clamp(1rem, 4.2cqw, 2.6rem);
   line-height: 1.2;
   font-weight: 500;
   letter-spacing: -.035em;
