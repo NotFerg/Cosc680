@@ -125,6 +125,32 @@ it("shows only reached stages and marks the current step on refresh and remount"
   ).toBe(true);
 });
 
+it("shows Auckland times only for reached stages, even if later timestamps exist", async () => {
+  const timestamps = {
+    received: "2026-12-12T09:16:59.661475Z",
+    preparing: "2026-12-12T09:40:59.661475Z",
+    ready_for_pickup: "2026-12-12T09:50:59.661475Z",
+    collected: "2026-12-12T09:55:59.661475Z",
+  };
+  const response = (status) => Response.json({ orderId: firstOrder, status, timestamps });
+  renderStatus(vi.fn()
+    .mockResolvedValueOnce(response("received"))
+    .mockResolvedValueOnce(response("collected")));
+
+  await screen.findByText("Received");
+  const firstStep = within(screen.getByRole("status")).getByRole("listitem");
+  expect(within(firstStep).getByText(/^10:16 pm$/i)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
+  await screen.findByText("Collected");
+  const steps = within(screen.getByRole("status")).getAllByRole("listitem");
+  const expectedTimes = [/^10:16 pm$/i, /^10:40 pm$/i, /^10:50 pm$/i, /^10:55 pm$/i];
+  expect(steps).toHaveLength(expectedTimes.length);
+  steps.forEach((step, index) => {
+    expect(within(step).getByText(expectedTimes[index])).toBeTruthy();
+  });
+});
+
 it.each([403, 404])(
   "shows the same safe message on HTTP %s",
   async (status) => {

@@ -80,6 +80,7 @@ function OrderDetails({ orderId, token }) {
             status: order.status,
             orderId: order.orderId,
             estimatedPickupAt: order.estimatedPickupAt,
+            timestamps: order.timestamps,
           };
         }
 
@@ -103,7 +104,7 @@ function OrderDetails({ orderId, token }) {
   }
 
   return (
-    <div className='container py-4'>
+    <div className='container pt-5 px-4 d-flex flex-column order-status'>
       <h1 className='bagel-fat-one-regular mb-4'>Order Status</h1>
 
       {result === null && <p role='status'>Checking order status…</p>}
@@ -133,7 +134,11 @@ function OrderDetails({ orderId, token }) {
           </div>
 
           <div className='mt-auto' role='status'>
-            <OrderTimeline status={result.status} stages={[...statusLabels]} />
+            <OrderTimeline
+              status={result.status}
+              stages={[...statusLabels]}
+              timestamps={result.timestamps}
+            />
           </div>
         </>
       )}

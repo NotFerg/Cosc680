@@ -106,6 +106,13 @@ router.get(
         pickupAddress: order.pickup_address,
         estimatedPickupAt: order.estimated_pickup_at,
         totalCents,
+
+        timestamps: {
+          received: order.created_at,
+          preparing: order.preparing_at,
+          ready_for_pickup: order.ready_at,
+          collected: order.collected_at,
+        },
       });
     } catch {
       return res.status(503).json({

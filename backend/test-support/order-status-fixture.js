@@ -46,6 +46,10 @@ export function createOrderStatusFixture() {
           vendor_name: "Fixture Food Truck",
           pickup_address: "328 Tuam St",
           estimated_pickup_at: "2026-12-12T04:25:00Z",
+          created_at: row.created_at,
+          preparing_at: row.status === "received" ? null : "2026-12-12T04:17:00Z",
+          ready_at: ["ready_for_pickup", "collected"].includes(row.status) ? "2026-12-12T04:24:00Z" : null,
+          collected_at: row.status === "collected" ? "2026-12-12T04:28:00Z" : null,
           order_items: row.order_items,
         }] : []);
       }

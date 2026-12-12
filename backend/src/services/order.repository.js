@@ -90,16 +90,20 @@ export function createOrderRepository(client) {
       .from("pickup_orders")
       .select(
         `
-      id,
-      status,
-      vendor_name,
-      pickup_address,
-      estimated_pickup_at,
-      order_items (
-        quantity,
-        unit_price_nzd
-      )
-    `,
+          id,
+          status,
+          vendor_name,
+          pickup_address,
+          estimated_pickup_at,
+          created_at,
+          preparing_at,
+          ready_at,
+          collected_at,
+          order_items (
+            quantity,
+            unit_price_nzd
+          )
+        `,
       )
       .eq("id", orderId)
       .eq("customer_id", customerId)

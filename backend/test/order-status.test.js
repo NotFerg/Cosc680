@@ -37,7 +37,7 @@ function request(path, token, method = "GET", body) {
   });
 }
 
-function expectedReceipt(orderId, status) {
+function expectedReceipt(orderId, status, times = {}) {
   return {
     orderId,
     status,
@@ -45,6 +45,13 @@ function expectedReceipt(orderId, status) {
     pickupAddress: "328 Tuam St",
     estimatedPickupAt: "2026-12-12T04:25:00Z",
     totalCents: 1502, // Two servings at $7.51 each.
+    timestamps: {
+      received: "2026-12-12T04:15:00Z",
+      preparing: null,
+      ready_for_pickup: null,
+      collected: null,
+      ...times,
+    },
   };
 }
 
@@ -68,7 +75,13 @@ test("one pickup order advances through the staff workflow and every customer re
   assert.equal(queue.status, 200);
   assert.equal((await queue.json()).find(order => order.id === id)?.status, "received");
 
-  for (const status of ["received", "preparing", "ready_for_pickup", "collected"]) {
+  const times = {};
+  for (const [status, time] of [
+    ["received", "2026-12-12T04:15:00Z"],
+    ["preparing", "2026-12-12T04:17:00Z"],
+    ["ready_for_pickup", "2026-12-12T04:24:00Z"],
+    ["collected", "2026-12-12T04:28:00Z"],
+  ]) {
     if (status !== "received") {
       const update = await request(writePath, "employee", "PATCH", { status });
       assert.equal(update.status, 200);
@@ -77,12 +90,13 @@ test("one pickup order advances through the staff workflow and every customer re
     const read = await request(orderPath, "customer-a");
     assert.equal(read.status, 200);
     assert.equal(read.headers.get("cache-control"), "private, no-store");
-    assert.deepEqual(await read.json(), expectedReceipt(id, status));
+    times[status] = time;
+    assert.deepEqual(await read.json(), expectedReceipt(id, status, times));
   }
   assert.deepEqual(fixture.pickupReads.at(-1), {
     order: "eq." + id,
     customer: "eq.00000000-0000-4000-8000-000000000021",
-    select: "id,status,vendor_name,pickup_address,estimated_pickup_at,order_items(quantity,unit_price_nzd)",
+    select: "id,status,vendor_name,pickup_address,estimated_pickup_at,created_at,preparing_at,ready_at,collected_at,order_items(quantity,unit_price_nzd)",
   });
   const active = await request(staffPath, "employee");
   assert.equal(active.status, 200);
