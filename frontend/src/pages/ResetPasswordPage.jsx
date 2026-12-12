@@ -49,39 +49,47 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className='container py-3'>
+    <div className='auth container py-3'>
       <h1
         className='text-center'
         style={{ fontFamily: '"Bagel Fat One", sans-serif', fontWeight: 400 }}
       >
         Reset Password
       </h1>
+
+
       <form onSubmit={handleSubmit}>
-        {isPasswordRecovery ? (
-          <TextField
-            key='password'
-            name='password'
-            label='New password'
-            type='password'
-            autoComplete='new-password'
-            required
-          />
-        ) : (
-          <TextField
-            key='email'
-            name='email'
-            label='Email'
-            type='email'
-            autoComplete='email'
-            required
-          />
-        )}
+        <div className='row'>
+          <div className='col-12 mb-4'>
+            {isPasswordRecovery ? (
+              <TextField
+                key='password'
+                name='password'
+                label='New password'
+                placeholder='New password'
+                type='password'
+                autoComplete='new-password'
+                required
+              />
+            ) : (
+              <TextField
+                key='email'
+                name='email'
+                label='Email'
+                placeholder='Email'
+                type='email'
+                autoComplete='email'
+                required
+              />
+            )}
+          </div>
+        </div>
         <button
           type='submit'
-          className='btn btn-lg chow-button d-block mx-auto'
+          className='btn btn-lg chow-button auth__submit d-block mx-auto mt-3'
           disabled={isSubmitting || status === "loading"}
         >
-          {isPasswordRecovery ? "Reset password" : "Send reset link"}
+          {isPasswordRecovery ? "Reset Password" : "Send Reset Link"}
         </button>
         <p role='status'>{message}</p>
       </form>
