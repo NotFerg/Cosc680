@@ -113,6 +113,8 @@
 
   .vendor-sidebar__link {
     flex: 1;
+    padding: 12px 4px;
+    font-size: clamp(0.85rem, 3.8vw, 1.1rem);
     text-align: center;
   }
 

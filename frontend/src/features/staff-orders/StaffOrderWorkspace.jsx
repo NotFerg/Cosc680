@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import StaffOrders from './StaffOrders.jsx'
 
 // Mount one workspace per truck. The caller provides its scoped data source.
-export default function StaffOrderWorkspace({ source, initialOrders, preview = false, list, onListChange, children }) {
+export default function StaffOrderWorkspace({ view: View, source, initialOrders, preview = false, list, onListChange, children }) {
   const [orders, setOrders] = useState(initialOrders)
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -60,6 +59,7 @@ export default function StaffOrderWorkspace({ source, initialOrders, preview = f
       const saved = await pendingWrite.current
       if (saved?.id !== order.id || saved.status !== next) throw new Error('Update unconfirmed')
       setOrders(previous => previous?.map(entry => entry.id === order.id ? { ...entry, ...saved } : entry))
+      if (next === 'collected' && !preview) setAttempt(value => value + 1)
       setUnconfirmedOrders(previous => previous.filter(entry => entry.id !== order.id))
     } catch (cause) {
       if (!handleAccessError(cause)) {
@@ -71,7 +71,7 @@ export default function StaffOrderWorkspace({ source, initialOrders, preview = f
     }
   }
 
-  return <StaffOrders orders={orders} preview={preview} list={list} onListChange={onListChange} source={source} revision={revision}
+  return <View orders={orders} preview={preview} list={list} onListChange={onListChange} source={source} revision={revision}
     onUpdate={updateStatus} busy={busy || saving} saving={saving} queueError={error} unconfirmedOrders={unconfirmedOrders}
-    awaitingOrders={orders === undefined} onRefresh={() => setAttempt(value => value + 1)}>{children}</StaffOrders>
+    awaitingOrders={orders === undefined} onRefresh={() => setAttempt(value => value + 1)}>{children}</View>
 }

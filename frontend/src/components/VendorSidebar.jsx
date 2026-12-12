@@ -18,10 +18,6 @@ const navigationItems = [
     label: "Menu",
     path: "manage-menu",
   },
-  {
-    label: "Orders",
-    path: "orders",
-  },
 ];
 
 export default function VendorSidebar() {

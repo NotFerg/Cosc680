@@ -5,7 +5,7 @@ ChowChurch helps customers find food trucks, browse menus and track orders. Vend
 ## Where to test
 
 - [Staging](https://chowchurch-team2-staging.vercel.app) updates after successful merges into `development`. Use approved Staging accounts and test data.
-- [Staff order queue](https://chowchurch-team2-staging.vercel.app/vendors/1/orders) requires a staff account assigned to vendor 1. Ask the team privately for access.
+- [Staff order queue](https://chowchurch-team2-staging.vercel.app/vendors/1) requires a staff account assigned to vendor 1. Ask the team privately for access.
 - [Production](https://chowchurch-team2-production.vercel.app) serves the approved release. Keep test orders on Staging.
 
 ## Contributing

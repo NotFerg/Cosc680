@@ -106,8 +106,8 @@ export default function App() {
             />
 
             <Route
-              path='dashboard'
-              element={<VendorPagePlaceholder title="Dashboard" />}
+              path='dashboard/:orderId?'
+              element={<VendorOrdersPage />}
             />
 
             <Route
@@ -127,7 +127,7 @@ export default function App() {
 
             <Route
               path='orders'
-              element={<VendorOrdersPage />}
+              element={<Navigate to='../dashboard' replace />}
             />
           </Route>
           <Route path='/account' element={<AccountPage />} />

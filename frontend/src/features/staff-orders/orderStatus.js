@@ -1,4 +1,4 @@
-const stages = [
+export const stages = [
   { value: 'received', label: 'Received' },
   { value: 'preparing', label: 'Preparing' },
   { value: 'ready_for_pickup', label: 'Ready for Pickup' },

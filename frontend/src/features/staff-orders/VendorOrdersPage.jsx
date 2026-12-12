@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
-import { useParams } from 'react-router'
+import { useMemo } from 'react'
+import { useParams, useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/AuthProvider.jsx'
 import StaffOrderWorkspace from './StaffOrderWorkspace.jsx'
-import { nextStatus } from './orderStatus.js'
+import VendorDashboard from './VendorDashboard.jsx'
 
 async function requestOrders(url, token, options = {}) {
   const response = await fetch(url, {
@@ -20,17 +20,16 @@ async function requestOrders(url, token, options = {}) {
 
 export default function VendorOrdersPage() {
   const { vendorId } = useParams()
+  const [search] = useSearchParams()
+  const history = search.get('list') === 'completed'
   const { user, session } = useAuth()
-  const [list, setList] = useState('active')
   const token = session.access_token
   const base = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
   const url = `${base}/api/vendors/${encodeURIComponent(vendorId)}/orders`
   const source = useMemo(() => ({
     list() {
-      const query = list === 'completed' ? '?list=completed' : ''
-      return requestOrders(url + query, token)
+      return requestOrders(url + (history ? '?list=dashboard&history=1' : '?list=dashboard'), token)
     },
-    nextStatus,
     updateStatus(id, status) {
       return requestOrders(`${url}/${encodeURIComponent(id)}/status`, token, {
         method: 'PATCH',
@@ -38,7 +37,7 @@ export default function VendorOrdersPage() {
         body: JSON.stringify({ status }),
       })
     },
-  }), [url, token, list])
+  }), [url, token, history])
 
-  return <StaffOrderWorkspace key={`${user.id}:${vendorId}:${list}`} source={source} list={list} onListChange={setList} />
+  return <StaffOrderWorkspace key={`${user.id}:${vendorId}`} source={source} view={VendorDashboard} />
 }

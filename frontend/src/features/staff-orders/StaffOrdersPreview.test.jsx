@@ -71,7 +71,7 @@ it('reads the saved queue, removes collected orders and keeps the remaining orde
   const collected = { ...earlier, status: 'collected' }
   const incoming = { ...later, id: 'new', reference: 'C', receivedAt: '2026-12-01T11:05:00+13:00' }
   const source = { list: vi.fn().mockResolvedValue([incoming, collected, later]), updateStatus: vi.fn() }
-  render(<StaffOrderWorkspace source={source} initialOrders={[earlier, later]} />)
+  render(<StaffOrderWorkspace view={StaffOrders} source={source} initialOrders={[earlier, later]} />)
   fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
   await screen.findByRole('button', { name: /Order C/ })
   expect(screen.getAllByRole('button', { name: /Order [ABC]/ }).map(el => el.querySelector('strong').textContent))
@@ -84,7 +84,7 @@ it('reads the saved queue, removes collected orders and keeps the remaining orde
 
 it('recovers from a failed initial read and retains the queue on a failed refresh', async () => {
   const source = { list: vi.fn().mockRejectedValueOnce(Error()).mockResolvedValueOnce([later]).mockRejectedValueOnce(Error()) }
-  render(<StaffOrderWorkspace source={source} />)
+  render(<StaffOrderWorkspace view={StaffOrders} source={source} />)
   await screen.findByRole('alert')
   expect(screen.queryByText('No active orders.')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
@@ -100,7 +100,7 @@ it('retries detail retrieval and keeps the last confirmed status after a rejecte
     nextStatus: () => 'preparing',
     updateStatus: vi.fn().mockRejectedValue(Error()),
   }
-  render(<StaffOrderWorkspace source={source} initialOrders={[later]} />)
+  render(<StaffOrderWorkspace view={StaffOrders} source={source} initialOrders={[later]} />)
   fireEvent.click(screen.getByRole('button', { name: /Order B/ }))
   await screen.findByText('Could not load order details.')
   fireEvent.click(screen.getByRole('button', { name: 'Retry details' }))
@@ -118,7 +118,7 @@ it('shows a failed update for its original order after switching orders, until r
     nextStatus: () => 'ready_for_pickup',
     updateStatus: () => new Promise((_, reject) => { rejectUpdate = reject }),
   }
-  render(<StaffOrderWorkspace source={source} initialOrders={orders} />)
+  render(<StaffOrderWorkspace view={StaffOrders} source={source} initialOrders={orders} />)
   fireEvent.click(screen.getByRole('button', { name: /Order A/ }))
   fireEvent.click(await screen.findByRole('button', { name: 'Ready for Pickup' }))
   fireEvent.click(screen.getByRole('button', { name: /Order B/ }))
@@ -150,7 +150,7 @@ it.each([true, false])('retries only the selected detail once when queue refresh
   if (queueSucceeds) list.mockResolvedValue([{ ...earlier }, { ...later }])
   else list.mockRejectedValue(Error())
   const details = vi.fn().mockRejectedValueOnce(Error()).mockResolvedValue(earlier)
-  render(<StaffOrderWorkspace source={{ list, details }} initialOrders={[earlier, later]} />)
+  render(<StaffOrderWorkspace view={StaffOrders} source={{ list, details }} initialOrders={[earlier, later]} />)
   fireEvent.click(screen.getByRole('button', { name: /Order A/ }))
   await screen.findByText('Could not load order details.')
   fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
