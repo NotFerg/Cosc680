@@ -11,6 +11,7 @@ import { OrderStatusPage } from "./pages/OrderStatusPage.jsx";
 import VendorOrdersPage from "./features/staff-orders/VendorOrdersPage.jsx";
 import StaffMenuPage from "./features/staff-menu/StaffMenuPage.jsx";
 import VendorProfilePage from "./features/vendor-profile/VendorProfilePage.jsx";
+import VendorStatusPage from "./features/vendor-status/VendorStatusPage.jsx";
 
 const StaffOrdersPreview = import.meta.env.DEV
   ? lazy(() => import("./features/staff-orders/StaffOrdersPreview.jsx"))
@@ -116,7 +117,7 @@ export default function App() {
 
             <Route
               path='status'
-              element={<VendorPagePlaceholder title="Status" />}
+              element={<VendorStatusPage />}
             />
 
             <Route
