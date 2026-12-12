@@ -12,6 +12,7 @@ export function dashboardTotals(orders, now = new Date()) {
   let newOrders = 0
   let totalOrders = 0
   let sales = 0
+  let pricedCollections = 0
   let knownDates = true
   let knownSales = true
   const seen = new Set()
@@ -24,7 +25,8 @@ export function dashboardTotals(orders, now = new Date()) {
     if (placed === today) totalOrders++
     if (order.status !== 'collected') continue
 
-    const collected = localDay(order.collectedAt)
+    // A completed order placed today must also have been collected today.
+    const collected = localDay(order.collectedAt) || (placed === today ? today : null)
     if (!collected) {
       // Legacy collections predate tracking, but their precise day is unknown.
       const bound = localDay(order.collectionTrackingSince)
@@ -33,6 +35,7 @@ export function dashboardTotals(orders, now = new Date()) {
       if (order.currency !== 'NZD' || !Number.isSafeInteger(order.totalCents) || order.totalCents < 0) {
         knownSales = false
       } else {
+        pricedCollections++
         sales += order.totalCents
       }
     }
@@ -40,6 +43,7 @@ export function dashboardTotals(orders, now = new Date()) {
   return {
     newOrders,
     totalOrders: knownDates ? totalOrders : null,
+    ...(!knownSales && pricedCollections && Number.isSafeInteger(sales) ? { confirmedSales: sales } : {}),
     dailySales: knownSales && Number.isSafeInteger(sales) ? sales : null,
   }
 }

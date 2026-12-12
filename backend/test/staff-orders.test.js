@@ -80,6 +80,18 @@ test("collected orders keep their details and distinct IDs across pages when ref
   assert.ok(queueReads.every(call => call.url.searchParams.get("order") === "created_at.desc,id.desc"));
 });
 
+test("dashboard returns the customer details linked to the selected order", async t => {
+  const order = fixtureOrders.find(row => row.id === "new");
+  const contact = { customer_name: "Test Customer", customer_email: "test@example.com", customer_phone: "0210000000" };
+  Object.assign(order, contact);
+  t.after(() => Object.keys(contact).forEach(key => delete order[key]));
+  const response = await getOrders(vendors.assigned, "employee", "?list=dashboard");
+  const row = (await response.json()).find(row => row.id === order.id);
+  assert.equal(row.customerName, contact.customer_name);
+  assert.equal(row.customerEmail, contact.customer_email);
+  assert.equal(row.customerPhone, contact.customer_phone);
+});
+
 test("the dashboard combines all statuses for one truck and keeps unknown collection times explicit", async t => {
   const done = fixtureOrders.find(order => order.id === "done");
   const read = async () => {
