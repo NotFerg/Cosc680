@@ -176,3 +176,34 @@ body {
   outline: 3px solid var(--chow-red);
   outline-offset: 2px;
 }
+
+/* Order Status Styling */
+.timeline-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  position: relative;
+  padding-bottom: 48px;
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.timeline-circle {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--chow-brown);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.timeline-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 11.5px;
+  top: 32px;
+  bottom: 8px;
+  width: 1px;
+  background-color: var(--chow-brown);
+}
