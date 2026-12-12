@@ -18,9 +18,10 @@ it('counts distinct orders by Auckland placement day and sales by collection day
   expect(dashboardTotals(rows, now)).toEqual({ newOrders: 1, totalOrders: 2, dailySales: 2000 })
 })
 
-it('counts only recorded collections on the Christchurch day', () => {
+it('uses the recorded collection day or a provable same-day collection', () => {
   const unstamped = { ...collected, id: 2, receivedAt: now, collectedAt: null }
-  expect(dashboardTotals([unstamped], now).dailySales).toBe(0)
-  expect(dashboardTotals([unstamped, collected, collected], now).dailySales).toBe(1250)
+  expect(dashboardTotals([unstamped], now).dailySales).toBe(1250)
+  expect(dashboardTotals([unstamped, collected, collected], now).dailySales).toBe(2500)
+  expect(dashboardTotals([{ ...unstamped, receivedAt: yesterday }], now).dailySales).toBe(0)
   expect(dashboardTotals([{ ...collected, totalCents: null }], now).dailySales).toBeNull()
 })
