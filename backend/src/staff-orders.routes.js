@@ -7,11 +7,11 @@ const router = Router();
 router.get("/:vendorId/orders", requireVendorOperator, async (req, res) => {
   const { client, vendorId } = req.vendorAccess;
   const list = req.query.list ?? "active";
-  if (list !== "active" && list !== "completed") {
-    return res.status(400).json({ message: "Choose either the active or completed order list" });
+  if (!["active", "completed", "dashboard"].includes(list)) {
+    return res.status(400).json({ message: "Choose the active, completed or dashboard order list" });
   }
   try {
-    const orders = await listStaffOrders(client, vendorId, list);
+    const orders = await listStaffOrders(client, vendorId, list, req.query.history === "1");
     return res.json(orders);
   } catch {
     return res.status(503).json({ message: "Could not load staff orders" });

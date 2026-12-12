@@ -23,9 +23,12 @@ It includes shared branding, sidebar navigation, responsive styling and a dynami
 | `/vendors/:vendorId/profile` | Vendor Profile |
 | `/vendors/:vendorId/status` | Operating Status |
 | `/vendors/:vendorId/manage-menu` | Menu Management |
-| `/vendors/:vendorId/orders` | Existing Staff Order Queue |
+| `/vendors/:vendorId/dashboard/:orderId` | Order details and forward-only status updates |
+| `/vendors/:vendorId/orders` | Redirect to Dashboard for existing bookmarks |
 
 The public customer menu route remains `/vendors/:vendorId/menu`.
+
+The Dashboard uses the authorised staff queue with `?list=dashboard` for current orders and recent collections. The completed tab requests `&history=1` for older collections. Before collection tracking is installed, the API falls back to the full list. New Orders counts all received orders. Total Orders uses the Auckland placement day. Daily Sales uses the Auckland collection day and saved prices. See [collection tracking](../backend/sql/proposals/staff-dashboard-collections.sql) for the database rollout and handling of older collections.
 
 ## Implementing a Vendor Page
 
