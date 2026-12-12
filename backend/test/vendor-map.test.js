@@ -99,17 +99,26 @@ test("Supabase failures return safe error details", async () => {
 });
 
 test("the existing vendor list, details, and menu routes retain their responses", async () => {
-  const vendors = [{ id: 101, name: "Central Truck" }];
+  const vendors = [
+    { id: 101, name: "Central Truck", image_path: "101/truck.jpg" },
+    { id: 102, name: "Harbour Truck", image_path: null },
+  ];
   const list = await request("/", vendors);
   assert.equal(list.status, 200);
-  assert.deepEqual(await list.json(), vendors);
+  assert.equal(query.searchParams.get("select"), "id,name,image_path");
+  assert.deepEqual(await list.json(), [
+    { ...vendors[0], imageUrl: fixtureOrigin + "/storage/v1/object/public/vendor-images/101/truck.jpg" },
+    { ...vendors[1], imageUrl: null },
+  ]);
 
-  const vendor = { ...vendors[0], cuisine: "Pizza", description: "Fixture vendor" };
-  const detail = await request("/101", url =>
-    url.pathname === "/rest/v1/vendors" ? [vendor] : [{ status: "open" }]
-  );
+  const vendor = { id: 101, name: "Central Truck", cuisine: "Pizza", description: "Fixture vendor" };
+  const detail = await request("/101", url => {
+    if (url.pathname === "/rest/v1/vendors") return [vendor];
+    if (url.pathname === "/rest/v1/vendor_status") return [{ status: "open" }];
+    return [];
+  });
   assert.equal(detail.status, 200);
-  assert.deepEqual(await detail.json(), { ...vendor, status: "open", estimatedWaitMinutes: null });
+  assert.deepEqual(await detail.json(), { ...vendor, status: "open", estimatedWaitMinutes: null, location_label: null });
 
   const invalid = await request("/not-a-vendor-id", []);
   assert.equal(invalid.status, 400);

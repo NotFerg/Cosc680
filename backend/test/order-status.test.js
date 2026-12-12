@@ -37,6 +37,17 @@ function request(path, token, method = "GET", body) {
   });
 }
 
+function expectedReceipt(orderId, status) {
+  return {
+    orderId,
+    status,
+    vendorName: "Fixture Food Truck",
+    pickupAddress: "328 Tuam St",
+    estimatedPickupAt: "2026-12-12T04:25:00Z",
+    totalCents: 1502, // Two servings at $7.51 each.
+  };
+}
+
 async function createOrder() {
   const response = await request("/orders", "customer-a", "POST", {
     vendorId: 1, items: [{ itemNo: 4, quantity: 2 }],
@@ -66,11 +77,12 @@ test("one pickup order advances through the staff workflow and every customer re
     const read = await request(orderPath, "customer-a");
     assert.equal(read.status, 200);
     assert.equal(read.headers.get("cache-control"), "private, no-store");
-    assert.deepEqual(await read.json(), { orderId: id, status });
+    assert.deepEqual(await read.json(), expectedReceipt(id, status));
   }
-  assert.equal(fixture.pickupReads.at(-1).select, "id,status");
   assert.deepEqual(fixture.pickupReads.at(-1), {
-    order: "eq." + id, customer: "eq.00000000-0000-4000-8000-000000000021", select: "id,status",
+    order: "eq." + id,
+    customer: "eq.00000000-0000-4000-8000-000000000021",
+    select: "id,status,vendor_name,pickup_address,estimated_pickup_at,order_items(quantity,unit_price_nzd)",
   });
   const active = await request(staffPath, "employee");
   assert.equal(active.status, 200);
@@ -104,7 +116,7 @@ test("customers cannot read another customer's order or change any order status"
   assert.equal((await request(staffPath, "customer-a", "PATCH", { status: "preparing" })).status, 403);
   assert.equal((await request("/vendors/2/orders/" + id + "/status", "employee", "PATCH", { status: "preparing" })).status, 403);
   assert.equal((await request(staffPath, "employee", "PATCH", { status: "collected" })).status, 409);
-  assert.deepEqual(await (await request(orderPath, "customer-a")).json(), { orderId: id, status: "received" });
+  assert.deepEqual(await (await request(orderPath, "customer-a")).json(), expectedReceipt(id, "received"));
 });
 
 test("a failed pickup lookup returns a safe, uncacheable error without order data", async () => {

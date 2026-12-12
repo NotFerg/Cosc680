@@ -34,6 +34,15 @@ const ORDER_ID = "11111111-1111-4111-8111-111111111111";
 const OTHER_ORDER_ID =
   "22222222-2222-4222-8222-222222222222";
 
+const receipt = {
+  orderId: ORDER_ID,
+  status: "received",
+  vendorName: "Fixture Food Truck",
+  pickupAddress: "328 Tuam St",
+  estimatedPickupAt: "2026-12-12T04:25:00Z",
+  totalCents: 1502,
+};
+
 beforeEach(() => {
   vi.resetAllMocks();
 
@@ -73,10 +82,7 @@ function renderConfirmationPage(orderId = ORDER_ID) {
 describe("OrderConfirmationPage", () => {
   it("displays the verified order reference and pickup payment information", async () => {
     const fetchOrder = vi.fn().mockResolvedValueOnce(
-      Response.json({
-        orderId: ORDER_ID,
-        status: "received",
-      })
+      Response.json(receipt)
     );
 
     vi.stubGlobal("fetch", fetchOrder);
@@ -85,7 +91,7 @@ describe("OrderConfirmationPage", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Order received!",
+        name: "Thank You!",
       })
     ).toBeTruthy();
 
@@ -111,9 +117,14 @@ describe("OrderConfirmationPage", () => {
 
     expect(
       screen.getByRole("link", {
-        name: "View order status",
+        name: "Track Order",
       }).getAttribute("href")
     ).toBe(`/orders/${ORDER_ID}`);
+
+    expect(screen.getByText(receipt.vendorName)).toBeTruthy();
+    expect(screen.getByText(receipt.pickupAddress)).toBeTruthy();
+    expect(screen.getByText(/^5:25 pm$/i)).toBeTruthy();
+    expect(screen.getByText("$15.02 NZD")).toBeTruthy();
 
     expect(fetchOrder).toHaveBeenCalledTimes(1);
 
@@ -126,6 +137,23 @@ describe("OrderConfirmationPage", () => {
         cache: "no-store",
       })
     );
+  });
+
+  it("handles missing pickup details on older orders without losing a zero total", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({
+      ...receipt,
+      vendorName: null,
+      pickupAddress: null,
+      estimatedPickupAt: null,
+      totalCents: 0,
+    })));
+
+    renderConfirmationPage();
+
+    expect(await screen.findByText("Vendor unavailable")).toBeTruthy();
+    expect(screen.getByText("Address unavailable")).toBeTruthy();
+    expect(screen.getByText("Unavailable")).toBeTruthy();
+    expect(screen.getByText("$0.00 NZD")).toBeTruthy();
   });
 
   it("does not display confirmation details when the order is not found", async () => {
@@ -144,7 +172,7 @@ describe("OrderConfirmationPage", () => {
     ).toContain("We couldn't find that order.");
 
     expect(
-      screen.queryByText("Order received!")
+      screen.queryByText("Thank You!")
     ).toBeNull();
 
     expect(
@@ -158,10 +186,7 @@ describe("OrderConfirmationPage", () => {
 
   it("rejects a response containing a mismatched order ID", async () => {
     const fetchOrder = vi.fn().mockResolvedValueOnce(
-      Response.json({
-        orderId: OTHER_ORDER_ID,
-        status: "received",
-      })
+      Response.json({ ...receipt, orderId: OTHER_ORDER_ID })
     );
 
     vi.stubGlobal("fetch", fetchOrder);
@@ -173,8 +198,12 @@ describe("OrderConfirmationPage", () => {
     ).toContain("We couldn't verify your order details.");
 
     expect(
-      screen.queryByText("Order received!")
+      screen.queryByText("Thank You!")
     ).toBeNull();
+
+    expect(screen.queryByText(receipt.vendorName)).toBeNull();
+    expect(screen.queryByText(receipt.pickupAddress)).toBeNull();
+    expect(screen.queryByText("$15.02 NZD")).toBeNull();
 
     expect(
       screen.queryByText(OTHER_ORDER_ID)
@@ -191,10 +220,7 @@ describe("OrderConfirmationPage", () => {
         new Error("Network failure")
       )
       .mockResolvedValueOnce(
-        Response.json({
-          orderId: ORDER_ID,
-          status: "received",
-        })
+        Response.json(receipt)
       );
 
     vi.stubGlobal("fetch", fetchOrder);
@@ -213,7 +239,7 @@ describe("OrderConfirmationPage", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Order received!",
+        name: "Thank You!",
       })
     ).toBeTruthy();
 

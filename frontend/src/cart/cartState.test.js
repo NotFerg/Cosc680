@@ -35,12 +35,19 @@ describe("Cart state", () => {
       {
         itemNo: 3,
         name: "Short Black",
+        description: "",
         priceNzd: 4.2,
         quantity: 1,
       },
     ]);
 
     expect(INITIAL_CART_STATE.items).toEqual([]);
+  });
+
+  it("keeps the menu description in the cart", () => {
+    const item = { ...availableItem, description: "Double espresso" };
+    const cart = addItem(INITIAL_CART_STATE, 1, item);
+    expect(cart.items[0].description).toBe(item.description);
   });
 
   it("increments quantity when adding the same item", () => {
