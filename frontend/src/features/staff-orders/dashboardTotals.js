@@ -24,7 +24,10 @@ export function dashboardTotals(orders, now = new Date()) {
     if (placed === today) totalOrders++
     if (order.status !== 'collected') continue
 
-    if (localDay(order.collectedAt) === today) {
+    // A collected order placed today was necessarily collected today as well.
+    // This covers pre-tracking orders without inventing an event timestamp.
+    const collectionDay = order.collectedAt ? localDay(order.collectedAt) : placed === today ? today : null
+    if (collectionDay === today) {
       if (order.currency !== 'NZD' || !Number.isSafeInteger(order.totalCents) || order.totalCents < 0) {
         knownSales = false
       } else {
