@@ -84,14 +84,36 @@ router.get(
     }
 
     try {
-      const order = await req.orderRepository.findOrderStatus(
+      const order = await req.orderRepository.findOrderDetails(
         orderId,
         req.auth.profileId,
       );
 
       if (!order) return res.status(404).json(notFound);
 
-      return res.json({ orderId: order.id, status: order.status });
+      const totalCents = order.order_items?.length
+        ? order.order_items.reduce(
+            (total, item) =>
+              total + Math.round(item.unit_price_nzd * 100) * item.quantity,
+            0,
+          )
+        : null;
+
+      return res.json({
+        orderId: order.id,
+        status: order.status,
+        vendorName: order.vendor_name,
+        pickupAddress: order.pickup_address,
+        estimatedPickupAt: order.estimated_pickup_at,
+        totalCents,
+
+        timestamps: {
+          received: order.created_at,
+          preparing: order.preparing_at,
+          ready_for_pickup: order.ready_at,
+          collected: order.collected_at,
+        },
+      });
     } catch {
       return res.status(503).json({
         message: "We couldn't load the order status. Please try again.",

@@ -74,13 +74,15 @@ function VendorMenu({ vendorId }) {
   const waitMinutes = details?.estimatedWaitMinutes;
   const waitLabel =
     Number.isSafeInteger(waitMinutes) && waitMinutes >= 0
-      ? `Estimated wait: ${waitMinutes} ${waitMinutes === 1 ? "minute" : "minutes"}`
+      ? `${waitMinutes} ${waitMinutes === 1 ? "minute" : "minutes"}`
       : "Estimated wait time unavailable";
 
   return (
-    <section>
+    <div className='container py-3 px-3'>
       <header className='mb-3'>
-        <h1 className='text-break'>{details?.name ?? "Vendor details"}</h1>
+        <h1 className='text-break bagel-fat-one-regular'>
+          {details?.name ?? "Vendor details"}
+        </h1>
         {details === undefined ? (
           <p role='status'>Loading vendor details…</p>
         ) : (
@@ -88,12 +90,14 @@ function VendorMenu({ vendorId }) {
             {details === null && (
               <p role='status'>Could not load vendor details.</p>
             )}
-            <p className='mb-1'>
-              Operating status: {getFoodTruckStatus(details?.status).label}
+            <p className='mb-2 albert-sans-400'>
+              {getFoodTruckStatus(details?.status).label}
             </p>
-            <p className='mb-0'>{waitLabel}</p>
+            <p className='mb-2 albert-sans-400'>~{waitLabel}</p>
           </>
         )}
+        <p className='mb-2 albert-sans-400'>Operating Hours</p>
+        <p className='mb-2 albert-sans-400'>{details?.location_label}</p>
       </header>
       <h2>Menu</h2>
 
@@ -125,6 +129,6 @@ function VendorMenu({ vendorId }) {
           />
         ))}
       </ul>
-    </section>
+    </div>
   );
 }

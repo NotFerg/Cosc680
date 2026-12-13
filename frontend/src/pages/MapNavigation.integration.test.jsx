@@ -145,8 +145,8 @@ it.each(vendors)(
 
     expect(await screen.findByRole("heading", { name: menuItem })).toBeTruthy();
     expect(await screen.findByRole("heading", { name, level: 1 })).toBeTruthy();
-    expect(screen.getByText(`Operating status: ${statusLabel}`)).toBeTruthy();
-    expect(screen.getByText("Estimated wait time unavailable")).toBeTruthy();
+    expect(screen.getByText(statusLabel)).toBeTruthy();
+    expect(screen.getByText(/^~?Estimated wait time unavailable$/)).toBeTruthy();
     expect(screen.getByTestId("current-path").textContent).toBe(`/vendors/${id}/menu`);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/vendors/map",

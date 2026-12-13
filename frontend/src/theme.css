@@ -1,6 +1,6 @@
 :root {
   --chow-cream: #fff9eb;
-  --chow-red: #F84E37;
+  --chow-red: #f84e37;
   --chow-brown: #442913;
 }
 
@@ -8,7 +8,7 @@
   font-family: "Bagel Fat One", system-ui;
   font-weight: 400;
   font-style: normal;
-  color: #F84E37;
+  color: #f84e37;
 }
 
 .albert-sans-300 {
@@ -19,12 +19,21 @@
   color: #442913;
 }
 
-a{
+.albert-sans-400 {
+  font-family: "Albert Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  font-style: normal;
   color: #442913;
 }
 
-* { box-sizing: border-box; }
+a {
+  color: #442913;
+}
 
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -75,7 +84,9 @@ body {
   font-family: var(--font-display);
   font-size: 1.35rem;
   cursor: pointer;
-  transition: transform 0.12s ease, filter 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    filter 0.12s ease;
 }
 .auth {
   max-width: 760px;
@@ -153,7 +164,9 @@ body {
   font-size: 0.85rem;
   background: var(--chow-brown);
   color: var(--chow-cream);
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 .register__toggle.is-on {
   background: #fff;
@@ -162,4 +175,35 @@ body {
 .register__toggle:focus-visible {
   outline: 3px solid var(--chow-red);
   outline-offset: 2px;
+}
+
+/* Order Status Styling */
+.timeline-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  position: relative;
+  padding-bottom: 48px;
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.timeline-circle {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--chow-brown);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.timeline-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 11.5px;
+  top: 32px;
+  bottom: 8px;
+  width: 1px;
+  background-color: var(--chow-brown);
 }

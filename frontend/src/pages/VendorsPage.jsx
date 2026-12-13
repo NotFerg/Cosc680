@@ -29,7 +29,7 @@ export default function VendorsPage() {
 
   return (
     <div className='container py-3'>
-      <h1>Vendors</h1>
+      <h1 className='bagel-fat-one-regular'>Vendors</h1>
       {status === "loading" && <p role='status'>Loading vendors…</p>}
       {status === "error" && (
         <p role='alert'>Couldn’t load vendors. Please try again.</p>
@@ -46,11 +46,20 @@ export default function VendorsPage() {
                 className='d-block link-body-emphasis'
               >
                 <span className='fw-semibold'>{vendor.name}</span>
-                <span
-                  className='d-block rounded-3 bg-dark mt-1'
-                  style={{ height: "5rem" }}
-                  aria-hidden='true'
-                />
+                {vendor.imageUrl ? (
+                  <img
+                    src={vendor.imageUrl}
+                    alt=''
+                    className='d-block w-100 rounded-4 mt-1 object-fit-cover'
+                    style={{ height: "5rem" }}
+                  />
+                ) : (
+                  <span
+                    className='d-block rounded-4 bg-dark mt-1'
+                    style={{ height: "5rem" }}
+                    aria-hidden='true'
+                  />
+                )}
               </Link>
             </li>
           ))}

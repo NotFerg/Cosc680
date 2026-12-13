@@ -13,7 +13,7 @@ import { AuthProvider } from "../auth/AuthProvider.jsx";
 import { CartProvider } from "../cart/CartProvider.jsx";
 import VendorMenuPage from "./VendorMenuPage.jsx";
 
-const central = { id: 101, name: "Central Truck", status: "open" };
+const central = { id: 101, name: "Central Truck", status: "open", location_label: "328 Tuam St" };
 const harbour = {
   id: 102,
   name: "Harbour Truck",
@@ -57,15 +57,17 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+const unavailableWait = /^~?Estimated wait time unavailable$/;
+
 it.each([
-  [12, "Estimated wait: 12 minutes"],
-  [1, "Estimated wait: 1 minute"],
-  [0, "Estimated wait: 0 minutes"],
-  [null, "Estimated wait time unavailable"],
-  [undefined, "Estimated wait time unavailable"],
-  [-2, "Estimated wait time unavailable"],
-  [1.5, "Estimated wait time unavailable"],
-  ["0", "Estimated wait time unavailable"],
+  [12, "~12 minutes"],
+  [1, "~1 minute"],
+  [0, "~0 minutes"],
+  [null, unavailableWait],
+  [undefined, unavailableWait],
+  [-2, unavailableWait],
+  [1.5, unavailableWait],
+  ["0", unavailableWait],
 ])(
   "renders a public menu and represents estimate %s safely",
   async (estimate, label) => {
@@ -80,8 +82,9 @@ it.each([
     expect(
       await screen.findByRole("heading", { name: central.name, level: 1 }),
     ).toBeTruthy();
-    expect(screen.getByText("Operating status: Open")).toBeTruthy();
+    expect(screen.getByText("Open")).toBeTruthy();
     expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByText(central.location_label)).toBeTruthy();
     expect(
       await screen.findByRole("heading", { name: "Central pizza" }),
     ).toBeTruthy();
@@ -108,7 +111,7 @@ it.each([
     expect(
       await screen.findByText("Could not load vendor details."),
     ).toBeTruthy();
-    expect(screen.getByText("Estimated wait time unavailable")).toBeTruthy();
+    expect(screen.getByText(unavailableWait)).toBeTruthy();
     expect(
       await screen.findByRole("heading", { name: "Central pizza" }),
     ).toBeTruthy();
@@ -180,7 +183,7 @@ it("aborts pending requests and ignores old menu and not-found responses after n
   expect(
     await screen.findByRole("heading", { name: "Harbour burger" }),
   ).toBeTruthy();
-  expect(screen.getByText("Estimated wait: 0 minutes")).toBeTruthy();
+  expect(screen.getByText("~0 minutes")).toBeTruthy();
   expect(signals).toHaveLength(2);
   expect(signals.every((signal) => signal.aborted)).toBe(true);
 

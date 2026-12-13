@@ -41,18 +41,18 @@ export function createOrderRepository(client) {
     return data;
   }
 
-  async function findOrderStatus(orderId, customerId) {
-    const { data, error } = await client
-      .from("pickup_orders")
-      .select("id, status")
-      .eq("id", orderId)
-      .eq("customer_id", customerId)
-      .maybeSingle();
+  // async function findOrderStatus(orderId, customerId) {
+  //   const { data, error } = await client
+  //     .from("pickup_orders")
+  //     .select("id, status")
+  //     .eq("id", orderId)
+  //     .eq("customer_id", customerId)
+  //     .maybeSingle();
 
-    if (error) throw error;
+  //   if (error) throw error;
 
-    return data;
-  }
+  //   return data;
+  // }
 
   async function getMenuItems(vendorId) {
     const { data, error } = await client
@@ -85,12 +85,41 @@ export function createOrderRepository(client) {
     return data;
   }
 
+  async function findOrderDetails(orderId, customerId) {
+    const { data, error } = await client
+      .from("pickup_orders")
+      .select(
+        `
+          id,
+          status,
+          vendor_name,
+          pickup_address,
+          estimated_pickup_at,
+          created_at,
+          preparing_at,
+          ready_at,
+          collected_at,
+          order_items (
+            quantity,
+            unit_price_nzd
+          )
+        `,
+      )
+      .eq("id", orderId)
+      .eq("customer_id", customerId)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    return data;
+  }
+
   return {
     findProfileByAuthUserId,
     getVendor,
     getVendorStatus,
     getMenuItems,
     persistOrder,
-    findOrderStatus,
+    findOrderDetails,
   };
 }

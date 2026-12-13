@@ -40,7 +40,18 @@ export function createOrderStatusFixture() {
         if (failPickupReads) return json(res, 503, { message: "private fixture database error" });
         const row = staff.orders.find(order => query.get("id") === "eq." + order.id &&
           query.get("customer_id") === "eq." + order.customer_id && profile?.id === order.customer_id);
-        return json(res, 200, row ? [{ id: row.id, status: row.status }] : []);
+        return json(res, 200, row ? [{
+          id: row.id,
+          status: row.status,
+          vendor_name: "Fixture Food Truck",
+          pickup_address: "328 Tuam St",
+          estimated_pickup_at: "2026-12-12T04:25:00Z",
+          created_at: row.created_at,
+          preparing_at: row.status === "received" ? null : "2026-12-12T04:17:00Z",
+          ready_at: ["ready_for_pickup", "collected"].includes(row.status) ? "2026-12-12T04:24:00Z" : null,
+          collected_at: row.status === "collected" ? "2026-12-12T04:28:00Z" : null,
+          order_items: row.order_items,
+        }] : []);
       }
       case "/rest/v1/rpc/create_pickup_order": {
         const chunks = [];
@@ -53,7 +64,8 @@ export function createOrderStatusFixture() {
         }
         const row = {
           id: randomUUID(), customer_id: profile.id, vendor_id: 1, status: "received",
-          created_at: new Date().toISOString(),
+          created_at: "2026-12-12T04:15:00Z",
+          order_items: args.p_items.map(({ quantity, unit_price_nzd }) => ({ quantity, unit_price_nzd })),
           reference: "order-" + String(staff.orders.length + 1).padStart(3, "0"),
         };
         staff.orders.push(row);
