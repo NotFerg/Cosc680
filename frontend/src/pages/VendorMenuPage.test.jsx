@@ -9,9 +9,9 @@ import {
 } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import VendorMenuPage from "./VendorMenuPage.jsx";
 import { AuthProvider } from "../auth/AuthProvider.jsx";
 import { CartProvider } from "../cart/CartProvider.jsx";
+import VendorMenuPage from "./VendorMenuPage.jsx";
 
 const central = { id: 101, name: "Central Truck", status: "open" };
 const harbour = {

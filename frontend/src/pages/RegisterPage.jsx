@@ -17,6 +17,7 @@ export function RegisterPage() {
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
+  const [isBusiness, setIsBusiness] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -32,19 +33,26 @@ export function RegisterPage() {
       return;
     }
 
+    const displayName = [fields.get("firstName"), fields.get("lastName")]
+      .map((part) => String(part ?? "").trim())
+      .filter(Boolean)
+      .join(" ");
+
     setMessage("");
     setIsSubmitting(true);
 
     try {
+      // TODO: isBusiness isn't sent yet; signUpCustomer has no account-type field.
       const result = await signUpCustomer(
         supabase,
         fields.get("email"),
         password,
-        fields.get("displayName"),
+        displayName,
         fields.get("phone"),
       );
       setNeedsConfirmation(result.needsEmailConfirmation);
       form.reset();
+      setIsBusiness(false);
     } catch (error) {
       const safeError = new AuthenticationError(
         error instanceof AuthenticationError ? error.code : "SIGN_UP_FAILED",
@@ -58,8 +66,8 @@ export function RegisterPage() {
 
   if (status === "loading") {
     return (
-      <main>
-        <h1>ChowChurch</h1>
+      <main className='auth container py-5'>
+        <h1 className='auth__title bagel-fat-one-regular'>ChowChurch</h1>
         <p role='status'>Checking your session…</p>
       </main>
     );
@@ -71,13 +79,15 @@ export function RegisterPage() {
 
   if (needsConfirmation) {
     return (
-      <main>
-        <h1>Check your email</h1>
+      <main className='auth container py-5'>
+        <h1 className='auth__title bagel-fat-one-regular'>
+          Check your email
+        </h1>
         <p>
           Follow the confirmation link to finish signing up. If you already have
           an account, you can log in.
         </p>
-        <Link to='/login' state={{ returnTo }}>
+        <Link to='/login' state={{ returnTo }} className='auth__link'>
           Log in
         </Link>
       </main>
@@ -85,64 +95,104 @@ export function RegisterPage() {
   }
 
   return (
-    <div className='container py-3'>
-      <h1
-        className='text-center'
-        style={{ fontFamily: '"Bagel Fat One", sans-serif', fontWeight: 400 }}
-      >
-        Register
-      </h1>
+    <main className='auth container py-5'>
+      <h1 className='auth__title bagel-fat-one-regular mb-3'>Register</h1>
+
       <form onSubmit={handleSubmit}>
-        <TextField
-          name='displayName'
-          label='Name'
-          autoComplete='nickname'
-          required
-        />
-        <TextField
-          name='email'
-          label='Email'
-          type='email'
-          autoComplete='email'
-          required
-        />
-        <TextField
-          name='phone'
-          label='Phone number'
-          type='tel'
-          autoComplete='tel'
-          required
-        />
-        <TextField
-          name='password'
-          label='Password'
-          type='password'
-          autoComplete='new-password'
-          required
-        />
-        <TextField
-          name='confirmPassword'
-          label='Confirm password'
-          type='password'
-          autoComplete='new-password'
-          required
-        />
+        <div className='row g-3 g-md-4'>
+          <div className='col-12 col-md-6'>
+            <TextField
+              name='firstName'
+              label='First Name'
+              placeholder='First Name'
+              autoComplete='given-name'
+              required
+            />
+          </div>
+          <div className='col-12 col-md-6'>
+            <TextField
+              name='lastName'
+              label='Last Name'
+              placeholder='Last Name'
+              autoComplete='family-name'
+              required
+            />
+          </div>
+          <div className='col-12 col-md-6'>
+            <TextField
+              name='email'
+              label='Email'
+              placeholder='Email'
+              type='email'
+              autoComplete='email'
+              required
+            />
+          </div>
+          <div className='col-12 col-md-6'>
+            <TextField
+              name='phone'
+              label='Phone Number'
+              placeholder='Phone Number'
+              type='tel'
+              autoComplete='tel'
+              required
+            />
+          </div>
+          <div className='col-12 col-md-6'>
+            <TextField
+              name='password'
+              label='Password'
+              placeholder='Password'
+              type='password'
+              autoComplete='new-password'
+              required
+            />
+          </div>
+          <div className='col-12 col-md-6'>
+            <TextField
+              name='confirmPassword'
+              label='Confirm Password'
+              placeholder='Confirm Password'
+              type='password'
+              autoComplete='new-password'
+              required
+            />
+          </div>
+
+          <div className='col-12 col-md-6'>
+            <button
+              type='button'
+              className={`register__toggle w-100 ${isBusiness ? "is-on" : ""}`}
+              aria-pressed={isBusiness}
+              onClick={() => setIsBusiness(!isBusiness)}
+            >
+              <span aria-hidden='true' className='me-2'>
+                {isBusiness ? "✓" : "✕"}
+              </span>
+              Business Account
+            </button>
+          </div>
+        </div>
+
+        <p role='status' className='auth__message text-center mt-3 mb-0'>
+          {message}
+        </p>
+
         <button
           type='submit'
-          className='btn btn-lg chow-button d-block mx-auto'
+          className='btn btn-lg chow-button auth__submit d-block mx-auto mt-3'
           disabled={isSubmitting}
         >
           {isSubmitting ? "Creating account…" : "Register"}
         </button>
-        <p role='status'>{message}</p>
       </form>
-      <p className='text-center'>
-        {" "}
+
+      <p className='text-center mt-4'>
         Already have an account?{" "}
-        <Link to='/login' state={{ returnTo }}>
+        <Link to='/login' state={{ returnTo }} className='auth__link'>
           Log in
         </Link>
       </p>
-    </div>
+    </main>
   );
 }

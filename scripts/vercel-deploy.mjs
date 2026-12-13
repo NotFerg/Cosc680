@@ -26,7 +26,7 @@ function git(args) {
 }
 
 function checkLatestCommit() {
-  const branch = target === "staging" ? "staging" : process.env.CI_DEFAULT_BRANCH;
+  const branch = target === "staging" ? "development" : "main";
   if (CI_COMMIT_BRANCH !== branch) throw new Error("Unexpected deployment branch.");
   const head = git(["ls-remote", "--exit-code", "origin", "refs/heads/" + branch]).toString().split(/\s/)[0];
   if (head !== CI_COMMIT_SHA) throw new Error("This is no longer the latest commit on the deployment branch.");

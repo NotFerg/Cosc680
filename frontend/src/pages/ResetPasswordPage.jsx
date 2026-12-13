@@ -51,8 +51,7 @@ export default function ResetPasswordPage() {
   return (
     <div className='auth container py-3'>
       <h1
-        className='text-center'
-        style={{ fontFamily: '"Bagel Fat One", sans-serif', fontWeight: 400 }}
+        className='text-center bagel-fat-one-regular'
       >
         Reset Password
       </h1>

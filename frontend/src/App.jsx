@@ -9,9 +9,14 @@ import { AccountPage } from "./pages/AccountPage.jsx";
 import { OrderStatusPage } from "./pages/OrderStatusPage.jsx";
 
 import VendorOrdersPage from "./features/staff-orders/VendorOrdersPage.jsx";
+import StaffMenuPage from "./features/staff-menu/StaffMenuPage.jsx";
 
 const StaffOrdersPreview = import.meta.env.DEV
   ? lazy(() => import("./features/staff-orders/StaffOrdersPreview.jsx"))
+  : null;
+
+const StaffMenuPreview = import.meta.env.DEV
+  ? lazy(() => import("./features/staff-menu/StaffMenuPreview.jsx"))
   : null;
 
 const MapPage = lazy(() => import("./pages/MapPage.jsx"));
@@ -22,12 +27,29 @@ import { CartProvider } from "./cart/CartProvider.jsx";
 import { OrderConfirmationPage } from "./pages/OrderConfirmationPage.jsx";
 import { RegisterPage } from "./pages/RegisterPage.jsx";
 import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
+import { VendorHomePage } from "./pages/VendorHomePage.jsx";
+
+import VendorLayout from "./layouts/VendorLayout.jsx";
+import VendorPagePlaceholder from "./components/VendorPagePlaceholder.jsx";
 
 export default function App() {
   const { pathname } = useLocation();
-  const showNavbar = !["/", "/login", "/signup", "/reset-password"].includes(
-    pathname,
-  );
+
+  const isVendorManagementRoute =
+    /^\/vendors\/[^/]+(?:\/(?:dashboard|profile|status|manage-menu|orders)(?:\/.*)?)?\/?$/.test(
+      pathname
+    );
+
+  const showNavbar =
+    !isVendorManagementRoute &&
+    ![
+      "/",
+      "/login",
+      "/signup",
+      "/reset-password",
+      "/vendor-home",
+      "/preview/staff-menu",
+    ].includes(pathname);
   return (
     <CartProvider>
       {showNavbar && <Navbar />}
@@ -57,11 +79,55 @@ export default function App() {
             }
           />
         )}
+
+        {StaffMenuPreview && (
+          <Route
+            path='/preview/staff-menu'
+            element={
+              <Suspense fallback={<p role='status'>Loading menu…</p>}>
+                <StaffMenuPreview />
+              </Suspense>
+            }
+          />
+        )}
+
+        <Route path='/vendor-home' element={<VendorHomePage />} />
+
         <Route element={<ProtectedRoute />}>
           <Route
-            path='/vendors/:vendorId/orders'
-            element={<VendorOrdersPage />}
-          />
+            path='/vendors/:vendorId'
+            element={<VendorLayout />}
+          >
+            <Route
+              index
+              element={<Navigate to='dashboard' replace />}
+            />
+
+            <Route
+              path='dashboard'
+              element={<VendorPagePlaceholder title="Dashboard" />}
+            />
+
+            <Route
+              path='profile'
+              element={<VendorPagePlaceholder title="Profile" />}
+            />
+
+            <Route
+              path='status'
+              element={<VendorPagePlaceholder title="Status" />}
+            />
+
+            <Route
+              path='manage-menu'
+              element={<StaffMenuPage />}
+            />
+
+            <Route
+              path='orders'
+              element={<VendorOrdersPage />}
+            />
+          </Route>
           <Route path='/account' element={<AccountPage />} />
           <Route path='/orders/:orderId' element={<OrderStatusPage />} />
           <Route

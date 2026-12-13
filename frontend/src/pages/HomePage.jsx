@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import Button from "../components/Button.jsx";
-import chowChurchLogo from "../assets/ChowChurch.png";
+import logo from "../assets/logo.png";
 
 export function HomePage() {
   const { status } = useAuth();
@@ -10,7 +10,7 @@ export function HomePage() {
     <div className='container py-3'>
       <h1 className='text-center'>
         <img
-          src={chowChurchLogo}
+          src={logo}
           alt='ChowChurch'
           width={300}
           height={250}
