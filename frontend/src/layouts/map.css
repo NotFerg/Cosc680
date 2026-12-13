@@ -1,0 +1,70 @@
+.bagel-fat-one-regular {
+  font-family: "Bagel Fat One", system-ui;
+  font-weight: 400;
+  font-style: normal;
+  color: #F84E37;
+}
+
+.albert-sans-300 {
+  font-family: "Albert Sans", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 600;
+  font-style: normal;
+  color: #442913;
+}
+
+.map_btn {
+  width: 175px;
+  padding: 0.7rem 1rem;
+  border: none;
+  border-radius: 12px;
+  background: var(--chow-red);
+  color: var(--chow-cream);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.map-page {
+  min-height: 100dvh;
+  padding: 3rem 1rem calc(5rem + env(safe-area-inset-bottom)); /* room for bottom nav */
+}
+
+.map-page h1 {
+  font-size: 2.75rem;
+  color: var(--chow-red);
+  margin-bottom: 1rem;
+}
+
+.map-page__search {
+  position: relative;
+  margin-bottom: 1rem;
+}
+.map-page__search svg {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #3a2a20;
+}
+.map-page__search input {
+  width: 100%;
+  border: none;
+  border-radius: 999px;
+  background: #fffdf8;
+  padding: 0.75rem 1rem 0.75rem 2.75rem;
+}
+.map-page__search input:focus-visible {
+  outline: 2px solid var(--brand-red);
+  outline-offset: 2px;
+}
+
+.map-page__map {
+  border: 1px solid var(--brand-red);
+  border-radius: 12px;
+  overflow: hidden;
+  height: 60vh;
+}
+.map-page__map > * {
+  height: 100%;
+}

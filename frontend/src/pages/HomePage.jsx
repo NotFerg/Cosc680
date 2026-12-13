@@ -7,7 +7,7 @@ export function HomePage() {
   const { status } = useAuth();
 
   return (
-    <div className='container py-3'>
+    <div className='container py-3 row justify-content-center'>
       <h1 className='text-center'>
         <img
           src={logo}
@@ -19,12 +19,13 @@ export function HomePage() {
       </h1>
 
       {status === "unauthenticated" && (
-        <div className='d-flex flex-column gap-3'>
+      <div className='col-12 col-sm-8 col-md-4 col-lg-3'>
+       <div className='d-flex flex-column gap-3'>
           <Button text='Log In' link='/login' />
-          <Button className='pb-3' text='Register' link='/signup' />
-          <Link to='/map' className='text-center'>
-            Continue as Guest
-          </Link>
+          <Button text='Register' link='/signup' />
+          <Link to='/map' className='text-center'> Continue as Guest </Link>
+            </div>
+
         </div>
       )}
 

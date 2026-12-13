@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FoodTruckMap } from "../components/FoodTruckMap.jsx";
 import { FoodTruckMarkers } from "../components/FoodTruckMarkers.jsx";
 import { foodTruckStatusLegend } from "../components/foodTruckStatuses.js";
 import { fetchVendorMap } from "../services/vendorMapService.js";
+import "../layouts/map.css";
 
 const requestTimeoutMs = 10_000;
 const requestMessages = {
@@ -14,7 +15,12 @@ const requestMessages = {
 export default function MapPage() {
   const [{ attempt, status, vendors }, setRequest] = useState({ attempt: 0, status: "loading", vendors: [] });
   const feedback = useRef(null);
+  const [query, setQuery] = useState("");
 
+  const visibleVendors = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? vendors.filter((v) => v.name?.toLowerCase().includes(q)) : vendors;
+  }, [vendors, query]);
   useEffect(() => {
     const controller = new AbortController();
     const timeout = setTimeout(() => {
@@ -53,22 +59,37 @@ export default function MapPage() {
   }
 
   return (
-    <main className="container py-3">
-      <h1>Map</h1>
+    <main className="map-page">
+      <h1 className="bagel-fat-one-regular">Map</h1>
+      <form role="search" className="map-page__search" onSubmit={(e) => e.preventDefault()}>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+        </svg>
+        <label htmlFor="truck-search" className="visually-hidden">Search food trucks</label>
+        <input id="truck-search" type="search" placeholder="Search"
+               value={query} onChange={(e) => setQuery(e.target.value)} />
+      </form>
+
       <div ref={feedback} role="status" tabIndex={-1}>
         {requestMessages[status] && <p>{requestMessages[status]}</p>}
+        {status === "success" && query && visibleVendors.length === 0 && (
+          <p>No food trucks match “{query}”.</p>
+        )}
         {status === "success" && attempt > 0 && (
           <span className="visually-hidden">Food truck locations loaded.</span>
         )}
       </div>
       {status === "error" && (
-        <button type="button" className="btn btn-outline-primary mb-3" onClick={retry}>
+        <button type="button" className="map_btn" onClick={retry}>
           Try again
         </button>
       )}
-      <FoodTruckMap>
-        <FoodTruckMarkers vendors={vendors} />
-      </FoodTruckMap>
+        <div className="map-page__map">
+        <FoodTruckMap>
+          <FoodTruckMarkers vendors={visibleVendors} />
+        </FoodTruckMap>
+      </div>
       {vendors.length > 0 && (
         <ul aria-label="Food truck status legend" role="list" className="list-unstyled d-flex flex-wrap gap-2 mt-2 mb-0 small">
           {foodTruckStatusLegend.map(({ label, variant, symbol }) => (
