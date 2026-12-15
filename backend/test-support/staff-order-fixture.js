@@ -61,6 +61,10 @@ export function createStaffOrderFixture({ collectionTracking = true } = {}) {
       const vendor = Number(query.get("vendor_id")?.slice(3));
       const statuses = query.get("status")?.match(/^in\.\((.+)\)$/)?.[1].split(",") ?? [];
       let rows = fixtures.filter(row => row.vendor_id === vendor && statuses.includes(row.status));
+      for (const bound of query.getAll("created_at")) {
+        const time = Date.parse(bound.slice(bound.indexOf(".") + 1));
+        rows = rows.filter(row => bound.startsWith("gte.") ? Date.parse(row.created_at) >= time : Date.parse(row.created_at) < time);
+      }
       const descending = query.get("order") === "created_at.desc,id.desc";
       const direction = descending ? -1 : 1;
       rows.sort((a, b) => direction * (a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)));

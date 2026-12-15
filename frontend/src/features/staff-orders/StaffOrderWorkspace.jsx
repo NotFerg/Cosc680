@@ -59,7 +59,6 @@ export default function StaffOrderWorkspace({ view: View, source, initialOrders,
       const saved = await pendingWrite.current
       if (saved?.id !== order.id || saved.status !== next) throw new Error('Update unconfirmed')
       setOrders(previous => previous?.map(entry => entry.id === order.id ? { ...entry, ...saved } : entry))
-      if (next === 'collected' && !preview) setAttempt(value => value + 1)
       setUnconfirmedOrders(previous => previous.filter(entry => entry.id !== order.id))
     } catch (cause) {
       if (!handleAccessError(cause)) {
