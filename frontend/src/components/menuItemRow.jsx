@@ -3,7 +3,13 @@ const priceFormat = new Intl.NumberFormat("en-NZ", {
   currency: "NZD",
 });
 
-export default function MenuItemRow({ item, onAdd, canAdd = true }) {
+export default function MenuItemRow({
+  item,
+  onAdd,
+  canAdd = true,
+  onDecrease,
+  quantity = 0,
+}) {
   return (
     <li className='list-group-item d-flex align-items-start gap-3 py-2 bg-transparent'>
       <span
@@ -27,14 +33,31 @@ export default function MenuItemRow({ item, onAdd, canAdd = true }) {
       </div>
 
       {onAdd && (
-        <button
-          type='button'
-          className='btn btn-sm flex-shrink-0'
-          disabled={item.is_available !== true || !canAdd}
-          onClick={() => onAdd(item)}
-        >
-          +
-        </button>
+        <div className='d-flex align-items-center gap-2 flex-shrink-0'>
+          <button
+            type='button'
+            className='btn btn-sm'
+            disabled={item.is_available !== true || !canAdd}
+            onClick={() => onAdd(item)}
+          >
+            +
+          </button>
+          {quantity > 0 && (
+            <>
+              <button
+                type='button'
+                className='btn btn-sm'
+                disabled={!canAdd}
+                aria-label={`Decrease quantity of ${item.name}`}
+                onClick={() => onDecrease(quantity)}
+              >
+                −
+              </button>
+
+              <span className='albert-sans-300'>{quantity}</span>
+            </>
+          )}
+        </div>
       )}
     </li>
   );
