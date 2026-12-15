@@ -38,7 +38,20 @@ function formatOrder(order, list) {
   };
 }
 
-export async function listStaffOrders(client, vendorId, list, history = false) {
+const aucklandHour = new Intl.DateTimeFormat("en-NZ", {
+  timeZone: "Pacific/Auckland", hour: "2-digit", hourCycle: "h23",
+});
+
+function aucklandMidnight(utcDate) {
+  // Noon UTC on the previous day is 00:00 NZST or 01:00 NZDT.
+  // Resolve each boundary independently because the clocks can change mid-day.
+  const anchor = utcDate - 12 * 3600000;
+  return new Date(anchor - Number(aucklandHour.format(anchor)) * 3600000).toISOString();
+}
+
+export async function listStaffOrders(client, vendorId, list, history = false, date) {
+  const start = date && aucklandMidnight(Date.parse(date));
+  const end = date && aucklandMidnight(Date.parse(date) + 86400000);
   const ascending = list !== "completed";
   const statuses = statusesByList[list];
   const fields = "id,reference,status,created_at,order_items";
@@ -59,7 +72,9 @@ export async function listStaffOrders(client, vendorId, list, history = false) {
       .order("created_at", { ascending })
       .order("id", { ascending })
       .limit(500);
-    if (tracking && !history) {
+    if (date) {
+      query = query.gte("created_at", start).lt("created_at", end);
+    } else if (tracking && !history) {
       query = query.or([
         "status.neq.collected",
         "created_at.gte." + since,

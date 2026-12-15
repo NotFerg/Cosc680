@@ -23,6 +23,7 @@ let requests
 
 beforeEach(() => {
   fixture = createStaffOrderFixture()
+  fixture.orders.find(row => row.id === 'new').created_at = new Date().toISOString()
   requests = []
 })
 
@@ -63,10 +64,10 @@ async function expectStep(label) {
   await waitFor(() => expect(screen.getByRole('button', { name: label }).getAttribute('aria-current')).toBe('step'))
 }
 
-it('refreshes the selected order through the staff API and removes it after collection', async () => {
+it('refreshes the selected order through the staff API and keeps it visible after collection', async () => {
   openVendorQueue()
   const card = await screen.findByRole('link', { name: /#new.*Received/ })
-  expect(card.querySelector('time').dateTime).toBe('2026-11-30T00:30:00Z')
+  expect(card.querySelector('time').dateTime).toBe(fixture.orders.find(row => row.id === 'new').created_at)
   fireEvent.click(card)
   const details = within(screen.getByRole('main'))
   expect(details.getByText('Test soup')).toBeTruthy()
@@ -84,13 +85,13 @@ it('refreshes the selected order through the staff API and removes it after coll
   fireEvent.click(refresh)
   await expectStep('Collected')
   fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }))
-  expect(screen.queryByRole('link', { name: /#new/ })).toBeNull()
+  expect(screen.getByRole('link', { name: /#new.*Collected/ })).toBeTruthy()
   expect(details.queryByText('Test soup')).toBeNull()
   expect(requests).toEqual(Array(3).fill(['GET', '/api/vendors/1/orders?list=dashboard', 'Bearer employee', 200]))
-  fireEvent.click(screen.getByRole('button', { name: 'Completed orders' }))
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'collected' } })
   fireEvent.click(await screen.findByRole('link', { name: /#new.*Collected/ }))
   expect(within(screen.getByRole('main')).getByText('Test soup')).toBeTruthy()
-  await waitFor(() => expect(requests.at(-1)).toEqual(['GET', '/api/vendors/1/orders?list=dashboard&history=1', 'Bearer employee', 200]))
+  await waitFor(() => expect(requests.at(-1)).toEqual(['GET', '/api/vendors/1/orders?list=dashboard', 'Bearer employee', 200]))
 })
 
 it('persists each employee action through Express and reloads the collected order and its items', async () => {
@@ -109,14 +110,15 @@ it('persists each employee action through Express and reloads the collected orde
     expect(screen.getByText('Test soup')).toBeTruthy()
     expect(order.status).toBe(status)
   }
+  expect(requests.filter(([method]) => method === 'GET')).toHaveLength(1)
   expect(requests.filter(([method]) => method === 'PATCH')).toEqual(
     Array(3).fill(['PATCH', '/api/vendors/1/orders/' + order.id + '/status', 'Bearer employee', 200]))
   fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
   await waitFor(() => expect(requests.at(-1)).toEqual(['GET', '/api/vendors/1/orders?list=dashboard', 'Bearer employee', 200]))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh' }).disabled).toBe(false))
   fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }))
-  expect(screen.queryByRole('link', { name: new RegExp(order.id) })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Completed orders' }))
+  expect(screen.getByRole('link', { name: new RegExp(order.id + '.*Collected') })).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'collected' } })
   fireEvent.click(await screen.findByRole('link', { name: new RegExp(order.id + '.*Collected') }))
   const details = within(screen.getByRole('main'))
   expect(details.getByText('Test soup')).toBeTruthy()

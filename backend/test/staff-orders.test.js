@@ -80,6 +80,24 @@ test("collected orders keep their details and distinct IDs across pages when ref
   assert.ok(queueReads.every(call => call.url.searchParams.get("order") === "created_at.desc,id.desc"));
 });
 
+test("dashboard bounds history by Auckland midnight across both daylight saving changes", async t => {
+  const length = fixtureOrders.length;
+  t.after(() => { fixtureOrders.length = length; });
+  for (const [date, start, end] of [
+    ["2026-04-05", "2026-04-04T11:00:00Z", "2026-04-05T12:00:00Z"],
+    ["2026-09-27", "2026-09-26T12:00:00Z", "2026-09-27T11:00:00Z"],
+  ]) {
+    const times = [Date.parse(start) - 1, Date.parse(start), Date.parse(end) - 1, Date.parse(end)];
+    times.forEach((time, i) => fixtureOrders.push({
+      ...fixtureOrders[0], id: date + i, created_at: new Date(time).toISOString(),
+    }));
+    const response = await getOrders(1, "employee", "?list=dashboard&history=1&date=" + date);
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).map(row => row.id), [date + 1, date + 2]);
+  }
+  assert.equal((await getOrders(1, "employee", "?list=dashboard&date=2026-02-30")).status, 400);
+});
+
 test("dashboard returns the customer details linked to the selected order", async t => {
   const order = fixtureOrders.find(row => row.id === "new");
   const contact = { customer_name: "Test Customer", customer_email: "test@example.com", customer_phone: "0210000000" };
