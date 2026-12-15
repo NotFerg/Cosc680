@@ -40,7 +40,9 @@ BrowserRouter
         |
         App / Routes
             |
-            +-- / (HomePage)
+            +-- / (LandingPage)
+            |
+            +-- /home (HomePage)
             |
             +-- /login (LoginPage)
             |
@@ -59,7 +61,8 @@ BrowserRouter
 | `frontend/src/auth/AuthProvider.jsx` | Provides shared authentication state |
 | `frontend/src/lib/session.js` | Manages session initialisation and authentication events |
 | `frontend/src/services/authService.js` | Handles email and password authentication |
-| `frontend/src/pages/HomePage.jsx` | Provides a temporary public home page |
+| `frontend/src/pages/LandingPage.jsx` | Welcomes visitors and provides sign-in, registration and guest access |
+| `frontend/src/pages/HomePage.jsx` | Links to the public vendor directory and map |
 | `frontend/src/pages/LoginPage.jsx` | Provides the existing login form and error handling |
 | `frontend/src/pages/AccountPage.jsx` | Provides a temporary protected account page |
 
@@ -69,14 +72,15 @@ The existing authentication service, session management module and AuthProvider 
 
 | Route | Component | Access Requirement |
 |---|---|---|
-| `/` | HomePage | Public |
+| `/` | LandingPage | Public |
+| `/home` | HomePage | Public |
 | `/login` | LoginPage | Public |
 | `/account` | AccountPage | Authentication required |
-| `*` | Navigate | Redirects to the home page |
+| `*` | Navigate | Redirects to the landing page |
 
 Authenticated users accessing `/login` are redirected to `/account`.
 
-The current home and account pages are temporary implementations used to demonstrate and validate the routing mechanism.
+Guests can follow Continue as Guest from `/` to `/home` without signing in.
 
 ## 5. Protected Route Behaviour
 
@@ -216,7 +220,7 @@ The npm dependency audit performed during installation reported no known vulnera
 
 - ProtectedRoute provides client-side access control and does not replace backend authentication or authorisation.
 - Customer and vendor role-based access control is outside the scope of this implementation.
-- HomePage and AccountPage are temporary demonstration pages.
+- The public home page provides links to the map and vendor directory.
 - The final route structure remains subject to team agreement and future feature development.
 - The current implementation redirects successful login attempts to `/account` rather than restoring an arbitrary originally requested route.
 - Automated integration tests use a mocked Supabase client.

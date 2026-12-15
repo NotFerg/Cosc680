@@ -238,7 +238,7 @@ describe("Protected route integration", () => {
     ).toEqual(["preparing", "ready_for_pickup", "collected"]);
   });
 
-  it("allows unauthenticated users to access the public home page", async () => {
+  it("allows unauthenticated users to access the landing page", async () => {
     const mock = createMockClient();
 
     renderApplication(mock.client, "/");

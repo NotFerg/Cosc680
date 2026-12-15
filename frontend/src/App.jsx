@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router";
 
 import { ProtectedRoute } from "./auth/ProtectedRoute.jsx";
 import VendorMenuPage from "./pages/VendorMenuPage.jsx";
+import { LandingPage } from "./pages/LandingPage.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { AccountPage } from "./pages/AccountPage.jsx";
@@ -56,7 +57,8 @@ export default function App() {
     <CartProvider>
       {showNavbar && <Navbar />}
       <Routes>
-        <Route path='/' element={<HomePage />} />
+        <Route path='/' element={<LandingPage />} />
+        <Route path='/home' element={<HomePage />} />
         <Route
           path='/map'
           element={

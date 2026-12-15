@@ -40,7 +40,7 @@ export default function Navbar({}) {
           <div className='collapse navbar-collapse' id='navbarSupportedContent'>
             <ul className='navbar-nav flex-row justify-content-evenly align-items-center w-100'>
               <li className='nav-item'>
-                <NavLink className='nav-link' to='/'>
+                <NavLink className='nav-link' to='/home'>
                   <img src={homeIcon} alt='Home' className='navbar-icon' />
                 </NavLink>
               </li>

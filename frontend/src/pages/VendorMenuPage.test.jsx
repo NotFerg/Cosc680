@@ -57,12 +57,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const unavailableWait = /^~?Estimated wait time unavailable$/;
+const unavailableWait = /Estimated wait time unavailable/;
 
 it.each([
-  [12, "~12 minutes"],
-  [1, "~1 minute"],
-  [0, "~0 minutes"],
+  [12, "~12 minutes Wait Time"],
+  [1, "~1 minute Wait Time"],
+  [0, "~0 minutes Wait Time"],
   [null, unavailableWait],
   [undefined, unavailableWait],
   [-2, unavailableWait],
@@ -183,7 +183,7 @@ it("aborts pending requests and ignores old menu and not-found responses after n
   expect(
     await screen.findByRole("heading", { name: "Harbour burger" }),
   ).toBeTruthy();
-  expect(screen.getByText("~0 minutes")).toBeTruthy();
+  expect(screen.getByText("~0 minutes Wait Time")).toBeTruthy();
   expect(signals).toHaveLength(2);
   expect(signals.every((signal) => signal.aborted)).toBe(true);
 
