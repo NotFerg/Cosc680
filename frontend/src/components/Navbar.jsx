@@ -57,11 +57,13 @@ export default function Navbar({}) {
                 </NavLink>
               </li>
 
-              <li className='nav-item'>
-                <NavLink className='nav-link' to='/cart'>
-                  Cart ({itemCount})
-                </NavLink>
-              </li>
+              {status === "authenticated" && (
+                <li className='nav-item'>
+                  <NavLink className='nav-link' to='/cart'>
+                    Cart ({itemCount})
+                  </NavLink>
+                </li>
+              )}
 
               {status === "authenticated" &&
                 submissionResult?.outcome === "success" &&

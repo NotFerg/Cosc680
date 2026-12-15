@@ -8,6 +8,7 @@ import {
 } from "../services/menuService";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
+import { useAuth } from "../auth/AuthProvider.jsx";
 
 export default function VendorMenuPage() {
   const { vendorId } = useParams();
@@ -32,6 +33,7 @@ function VendorMenu({ vendorId }) {
   const canAdd = isSameVendor && !isCartLocked;
   const [items, setItems] = useState([]);
   const [menuMessage, setMenuMessage] = useState("Loading Menu...");
+  const { status } = useAuth();
 
   function getItemQuantity(itemNo) {
     if (!isSameVendor) return 0;
@@ -156,7 +158,11 @@ function VendorMenu({ vendorId }) {
             item={item}
             canAdd={canAdd}
             quantity={getItemQuantity(item.item_no)}
-            onAdd={(selectedItem) => addCartItem(vendorId, selectedItem)}
+            onAdd={
+              status === "authenticated"
+                ? (selectedItem) => addCartItem(vendorId, selectedItem)
+                : undefined
+            }
             onDecrease={(quantity) => {
               if (quantity === 1) {
                 removeCartItem(item.item_no);
