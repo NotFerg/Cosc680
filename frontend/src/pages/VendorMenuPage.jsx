@@ -21,6 +21,7 @@ function VendorMenu({ vendorId }) {
   const {
     cart,
     addCartItem,
+    clearCart,
     updateCartQuantity,
     removeCartItem,
     isCartLocked,
@@ -30,7 +31,7 @@ function VendorMenu({ vendorId }) {
   const isSameVendor =
     cart.vendorId === null || cart.vendorId === Number(vendorId);
 
-  const canAdd = isSameVendor && !isCartLocked;
+  const canAdd = !isCartLocked;
   const [items, setItems] = useState([]);
   const [menuMessage, setMenuMessage] = useState("Loading Menu...");
   const { status } = useAuth();
@@ -101,6 +102,19 @@ function VendorMenu({ vendorId }) {
     return `${h % 12 || 12}:${minute} ${h < 12 ? "am" : "pm"}`;
   }
 
+  function handleAdd(item) {
+    if (!isSameVendor) {
+      const confirmed = window.confirm(
+        "Clear your cart and switch to this truck?",
+      );
+
+      if (!confirmed) return;
+
+      clearCart();
+    }
+    addCartItem(vendorId, item);
+  }
+
   return (
     <div className='container py-3 px-3'>
       <header className='mb-3'>
@@ -158,11 +172,7 @@ function VendorMenu({ vendorId }) {
             item={item}
             canAdd={canAdd}
             quantity={getItemQuantity(item.item_no)}
-            onAdd={
-              status === "authenticated"
-                ? (selectedItem) => addCartItem(vendorId, selectedItem)
-                : undefined
-            }
+            onAdd={status === "authenticated" ? handleAdd : undefined}
             onDecrease={(quantity) => {
               if (quantity === 1) {
                 removeCartItem(item.item_no);
