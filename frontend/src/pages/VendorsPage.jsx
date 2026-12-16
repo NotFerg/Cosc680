@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 import { fetchVendors } from "../services/menuService.js";
+import VendorCard from "../components/VendorCard.jsx";
 
 export default function VendorsPage() {
   const [vendors, setVendors] = useState([]);
@@ -41,26 +41,7 @@ export default function VendorsPage() {
         <ul className='list-unstyled'>
           {vendors.map((vendor) => (
             <li key={vendor.id} className='mb-3'>
-              <Link
-                to={`/vendors/${vendor.id}/menu`}
-                className='d-block link-body-emphasis'
-              >
-                <span className='fw-semibold'>{vendor.name}</span>
-                {vendor.imageUrl ? (
-                  <img
-                    src={vendor.imageUrl}
-                    alt=''
-                    className='d-block w-100 rounded-4 mt-1 object-fit-cover'
-                    style={{ height: "5rem" }}
-                  />
-                ) : (
-                  <span
-                    className='d-block rounded-4 bg-dark mt-1'
-                    style={{ height: "5rem" }}
-                    aria-hidden='true'
-                  />
-                )}
-              </Link>
+              <VendorCard vendor={vendor} />
             </li>
           ))}
         </ul>
