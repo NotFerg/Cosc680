@@ -77,6 +77,9 @@ afterEach(() => {
 
 describe("the public food truck map", () => {
   it("lets guests reach the map through the public home page", async () => {
+    // Home loads both the vendor directory and the map when the guest arrives.
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
+    vi.stubGlobal("navigator", { geolocation: { getCurrentPosition: vi.fn() } });
     render(
       <MemoryRouter>
         <AuthProvider client={null}>
@@ -92,6 +95,7 @@ describe("the public food truck map", () => {
     expect(screen.getByRole("link", { name: "View map" }).getAttribute("href")).toBe("/map");
     expect(screen.getByRole("link", { name: "Browse vendors" }).getAttribute("href")).toBe("/vendors");
     expect(screen.queryByRole("link", { name: /Cart/ })).toBeNull();
+    await screen.findByText("No food truck locations are available right now.");
   });
 
   it("opens in Christchurch without authentication or a geolocation request", async () => {
