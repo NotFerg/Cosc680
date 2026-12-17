@@ -8,6 +8,7 @@ import {
 } from "../services/menuService";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
+import { useAuth } from "../auth/AuthProvider.jsx";
 
 export default function VendorMenuPage() {
   const { vendorId } = useParams();
@@ -17,14 +18,31 @@ export default function VendorMenuPage() {
 function VendorMenu({ vendorId }) {
   const [details, setDetails] = useState(undefined);
   const [unavailable, setUnavailable] = useState(false);
-  const { cart, addCartItem, isCartLocked, isSubmitting } = useCart();
+  const {
+    cart,
+    addCartItem,
+    clearCart,
+    updateCartQuantity,
+    removeCartItem,
+    isCartLocked,
+    isSubmitting,
+  } = useCart();
 
   const isSameVendor =
     cart.vendorId === null || cart.vendorId === Number(vendorId);
 
-  const canAdd = isSameVendor && !isCartLocked;
+  const canAdd = !isCartLocked;
   const [items, setItems] = useState([]);
   const [menuMessage, setMenuMessage] = useState("Loading Menu...");
+  const { status } = useAuth();
+
+  function getItemQuantity(itemNo) {
+    if (!isSameVendor) return 0;
+
+    const cartItem = cart.items.find((item) => item.itemNo === itemNo);
+
+    return cartItem?.quantity ?? 0;
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -77,6 +95,26 @@ function VendorMenu({ vendorId }) {
       ? `${waitMinutes} ${waitMinutes === 1 ? "minute" : "minutes"}`
       : "Estimated wait time unavailable";
 
+  function formatTime(value) {
+    const [hour, minute] = value.split(":");
+    const h = Number(hour);
+
+    return `${h % 12 || 12}:${minute} ${h < 12 ? "am" : "pm"}`;
+  }
+
+  function handleAdd(item) {
+    if (!isSameVendor) {
+      const confirmed = window.confirm(
+        "Clear your cart and switch to this truck?",
+      );
+
+      if (!confirmed) return;
+
+      clearCart();
+    }
+    addCartItem(vendorId, item);
+  }
+
   return (
     <div className='container py-3 px-3'>
       <header className='mb-3'>
@@ -93,10 +131,18 @@ function VendorMenu({ vendorId }) {
             <p className='mb-2 albert-sans-400'>
               {getFoodTruckStatus(details?.status).label}
             </p>
-            <p className='mb-2 albert-sans-400'>~{waitLabel}</p>
+            <p className='mb-2 albert-sans-400'>~{waitLabel} Wait Time</p>
           </>
         )}
-        <p className='mb-2 albert-sans-400'>Operating Hours</p>
+        {details !== undefined && (
+          <p className='mb-2 albert-sans-400'>
+            {!details?.operatingHours
+              ? "Operating hours unavailable"
+              : details.operatingHours.is_closed
+                ? "Closed today"
+                : `${formatTime(details.operatingHours.opening_time)} – ${formatTime(details.operatingHours.closing_time)}`}
+          </p>
+        )}
         <p className='mb-2 albert-sans-400'>{details?.location_label}</p>
       </header>
       <h2>Menu</h2>
@@ -125,7 +171,15 @@ function VendorMenu({ vendorId }) {
             key={item.item_no}
             item={item}
             canAdd={canAdd}
-            onAdd={(selectedItem) => addCartItem(vendorId, selectedItem)}
+            quantity={getItemQuantity(item.item_no)}
+            onAdd={status === "authenticated" ? handleAdd : undefined}
+            onDecrease={(quantity) => {
+              if (quantity === 1) {
+                removeCartItem(item.item_no);
+              } else {
+                updateCartQuantity(item.item_no, quantity - 1);
+              }
+            }}
           />
         ))}
       </ul>

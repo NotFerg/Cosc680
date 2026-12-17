@@ -207,3 +207,10 @@ body {
   width: 1px;
   background-color: var(--chow-brown);
 }
+
+/* Navbar */
+.navbar-icon {
+  width: clamp(24px, 6vw, 36px);
+  height: auto;
+  object-fit: contain;
+}

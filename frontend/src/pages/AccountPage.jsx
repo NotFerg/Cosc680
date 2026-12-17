@@ -64,7 +64,7 @@ export function AccountPage() {
       {message && <p role='alert'>{message}</p>}
 
       <p>
-        <Link to='/'>Home</Link>
+        <Link to='/home'>Home</Link>
       </p>
     </main>
   );

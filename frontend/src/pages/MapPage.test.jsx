@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -63,6 +64,10 @@ function renderMap(page = <App />) {
   );
 }
 
+function mapMarkers() {
+  return within(screen.getByTestId("leaflet-map")).queryAllByRole("img");
+}
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -71,7 +76,10 @@ afterEach(() => {
 });
 
 describe("the public food truck map", () => {
-  it("links from the home page to the map for guests", () => {
+  it("lets guests reach the map through the public home page", async () => {
+    // Home loads both the vendor directory and the map when the guest arrives.
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
+    vi.stubGlobal("navigator", { geolocation: { getCurrentPosition: vi.fn() } });
     render(
       <MemoryRouter>
         <AuthProvider client={null}>
@@ -79,11 +87,15 @@ describe("the public food truck map", () => {
         </AuthProvider>
       </MemoryRouter>,
     );
-    expect(
-      screen
-        .getByRole("link", { name: "Continue as Guest" })
-        .getAttribute("href"),
-    ).toBe("/map");
+    const guest = screen.getByRole("link", { name: "Continue as Guest" });
+    expect(guest.getAttribute("href")).toBe("/home");
+    fireEvent.click(guest);
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Home" }).getAttribute("href")).toBe("/home");
+    expect(screen.getByRole("link", { name: "View map" }).getAttribute("href")).toBe("/map");
+    expect(screen.getByRole("link", { name: "Browse vendors" }).getAttribute("href")).toBe("/vendors");
+    expect(screen.queryByRole("link", { name: /Cart/ })).toBeNull();
+    await screen.findByText("No food truck locations are available right now.");
   });
 
   it("opens in Christchurch without authentication or a geolocation request", async () => {
@@ -112,7 +124,7 @@ describe("the public food truck map", () => {
       signal: expect.any(AbortSignal),
     });
     await screen.findByText("No food truck locations are available right now.");
-    expect(screen.queryAllByRole("img")).toHaveLength(0);
+    expect(mapMarkers()).toHaveLength(0);
     expect(
       screen.queryByRole("list", { name: "Food truck status legend" }),
     ).toBeNull();
@@ -129,7 +141,7 @@ describe("the public food truck map", () => {
 
     await screen.findByText("Loading food trucks…");
     const map = screen.getByTestId("leaflet-map");
-    expect(screen.queryAllByRole("img")).toHaveLength(0);
+    expect(mapMarkers()).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 
     pending.resolve(Response.json([]));
@@ -150,7 +162,7 @@ describe("the public food truck map", () => {
     expect(
       screen.getByRole("img", { name: "Harbour Truck" }).dataset.position,
     ).toBe("-43.6,172.72");
-    expect(screen.getAllByRole("img")).toHaveLength(2);
+    expect(mapMarkers()).toHaveLength(2);
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.example.test/api/vendors/map",
       {
@@ -187,7 +199,7 @@ describe("the public food truck map", () => {
       expect(
         screen.getByRole("region", { name: "Food truck map" }),
       ).toBeTruthy();
-      expect(screen.queryAllByRole("img")).toHaveLength(0);
+      expect(mapMarkers()).toHaveLength(0);
       expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
       expect(
         screen.queryByText("No food truck locations are available right now."),
@@ -221,7 +233,7 @@ describe("the public food truck map", () => {
     expect(
       screen.getByRole("img", { name: "Harbour Truck" }).dataset.position,
     ).toBe("-43.6,172.72");
-    expect(screen.getAllByRole("img")).toHaveLength(2);
+    expect(mapMarkers()).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
@@ -287,7 +299,7 @@ describe("the public food truck map", () => {
     await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[1][1].signal.aborted).toBe(false);
-    expect(screen.getAllByRole("img")).toHaveLength(2);
+    expect(mapMarkers()).toHaveLength(2);
     expect(screen.getByRole("status").textContent).toBe(
       "Food truck locations loaded.",
     );
