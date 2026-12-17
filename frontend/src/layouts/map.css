@@ -55,12 +55,12 @@
   padding: 0.75rem 1rem 0.75rem 2.75rem;
 }
 .map-page__search input:focus-visible {
-  outline: 2px solid var(--brand-red);
+  outline: 2px solid var(--chow-red);
   outline-offset: 2px;
 }
 
 .map-page__map {
-  border: 1px solid var(--brand-red);
+  border: 1px solid var(--chow-red);
   border-radius: 12px;
   overflow: hidden;
   height: 60vh;
