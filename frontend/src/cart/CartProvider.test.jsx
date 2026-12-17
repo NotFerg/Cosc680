@@ -31,6 +31,11 @@ vi.mock("../services/orderService.js", () => ({
   submitPickupOrder: vi.fn(),
 }));
 
+// Keep the account tests focused on session changes. CartFlow exercises the real checks.
+vi.mock("../services/menuService.js", () => ({
+  checkCart: async () => null,
+}));
+
 const ITEM = {
   item_no: 1,
   name: "Test Coffee",
@@ -71,7 +76,10 @@ beforeEach(() => {
   setGuest();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  sessionStorage.clear();
+});
 
 describe("CartProvider account isolation", () => {
   it("preserves the guest cart when the customer logs in", () => {
@@ -182,7 +190,7 @@ describe("CartProvider account isolation", () => {
 
     let pendingSubmission;
 
-    act(() => {
+    await act(async () => {
       pendingSubmission = result.current.submitOrder(
         "mock-token",
         "customer-a"
@@ -190,6 +198,7 @@ describe("CartProvider account isolation", () => {
     });
 
     expect(result.current.isSubmitting).toBe(true);
+    expect(submitPickupOrder).toHaveBeenCalledOnce();
 
     setGuest();
     rerender();

@@ -28,7 +28,9 @@ It includes shared branding, sidebar navigation, responsive styling and a dynami
 
 The public customer menu route remains `/vendors/:vendorId/menu`.
 
-The Dashboard uses the authorised staff queue with `?list=dashboard` for current orders and recent collections. The completed tab requests `&history=1` for older collections. Before collection tracking is installed, the API falls back to the full list. New Orders counts all received orders. Total Orders uses the Auckland placement day. Daily Sales uses the Auckland collection day and saved prices. See [collection tracking](../backend/sql/proposals/staff-dashboard-collections.sql) for the database rollout and handling of older collections.
+The Dashboard defaults to today's orders in Pacific/Auckland time. Choose a date to list orders placed that day. Search matches the displayed order ID or customer name in either name order. Select Status to clear the status filter. Search and status only narrow the rows, while the cards summarise the selected day. New Orders counts received orders placed that day. Daily Sales counts only collected orders and assigns their saved totals to the original Auckland order date. A later pickup updates the original day's sales, even when the collection timestamp is missing.
+
+The authorised staff queue uses `?list=dashboard` for current orders and recent collections. Selecting an earlier day adds `&history=1&date=YYYY-MM-DD` to fetch only that Auckland order day. Older clients can still request unfiltered history. A confirmed status update replaces the local order status without reloading the entire list. Refresh retrieves the latest orders from the server. See [collection tracking](../backend/sql/proposals/staff-dashboard-collections.sql) for the database rollout and handling of older collections.
 
 ## Implementing a Vendor Page
 

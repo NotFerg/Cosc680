@@ -7,6 +7,15 @@ function normalizeVendorStatus(status) {
   return vendorStatuses.has(status) ? status : null;
 }
 
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const today = new Date().toLocaleDateString("en-US", {
+  weekday: "short",
+  timeZone: "Pacific/Auckland",
+});
+
+const dayOfWeek = days.indexOf(today) + 1;
+
 async function readOptionalDetail(query, field, vendorId, timeoutMs) {
   try {
     const { data, error } = await query
@@ -94,11 +103,23 @@ export function createVendorDetailReader({
       timeoutMs,
     );
 
+    const operatingHours = await readOptionalDetail(
+      supabase
+        .from("vendor_business_hours")
+        .select("opening_time, closing_time, is_closed")
+        .eq("vendor_id", vendorId)
+        .eq("day_of_week", dayOfWeek),
+      "operatingHours",
+      vendorId,
+      timeoutMs,
+    );
+
     return {
       ...vendor,
       status,
       estimatedWaitMinutes,
       location_label: location?.location_label ?? null,
+      operatingHours,
     };
   };
 }

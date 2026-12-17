@@ -208,6 +208,7 @@ body {
   background-color: var(--chow-brown);
 }
 
+<<<<<<< frontend/src/theme.css
 /* ---------- Customer profile ---------- */
 
 .profile {
@@ -279,4 +280,10 @@ body {
 
 .profile__pill[aria-invalid="true"] {
   box-shadow: inset 0 0 0 2px var(--chow-red);
+}
+/* Navbar */
+.navbar-icon {
+  width: clamp(24px, 6vw, 36px);
+  height: auto;
+  object-fit: contain;
 }

@@ -7,10 +7,9 @@ export function localDay(value) {
   return value && Number.isFinite(date.getTime()) ? calendar.format(date) : null
 }
 
-export function dashboardTotals(orders, now = new Date()) {
-  const today = localDay(now)
+export function summarizeDay(orders, day = localDay(new Date())) {
   let newOrders = 0
-  let totalOrders = 0
+  const rows = []
   let sales = 0
   let knownDates = true
   let knownSales = true
@@ -18,26 +17,25 @@ export function dashboardTotals(orders, now = new Date()) {
   for (const order of orders) {
     if (seen.has(order.id)) continue
     seen.add(order.id)
-    if (order.status === 'received') newOrders++
     const placed = localDay(order.receivedAt)
     if (!placed) knownDates = false
-    if (placed === today) totalOrders++
+    if (placed !== day) continue
+    rows.push(order)
+    if (order.status === 'received') newOrders++
+    // Collection confirms the sale. Its value belongs to the original order day.
     if (order.status !== 'collected') continue
-
-    // A collected order placed today was necessarily collected today as well.
-    // This covers pre-tracking orders without inventing an event timestamp.
-    const collectionDay = order.collectedAt ? localDay(order.collectedAt) : placed === today ? today : null
-    if (collectionDay === today) {
-      if (order.currency !== 'NZD' || !Number.isSafeInteger(order.totalCents) || order.totalCents < 0) {
-        knownSales = false
-      } else {
-        sales += order.totalCents
-      }
+    if (order.currency !== 'NZD' || !Number.isSafeInteger(order.totalCents) || order.totalCents < 0) {
+      knownSales = false
+    } else {
+      sales += order.totalCents
     }
   }
   return {
-    newOrders,
-    totalOrders: knownDates ? totalOrders : null,
-    dailySales: knownSales && Number.isSafeInteger(sales) ? sales : null,
+    rows,
+    totals: {
+      newOrders,
+      totalOrders: knownDates ? rows.length : null,
+      dailySales: knownSales && Number.isSafeInteger(sales) ? sales : null,
+    },
   }
 }

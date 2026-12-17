@@ -313,6 +313,10 @@ export function AccountPage() {
           {message}
         </p>
       )}
+
+      <p>
+        <Link to='/home'>Home</Link>
+      </p>
     </main>
   );
 }

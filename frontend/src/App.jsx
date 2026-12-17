@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router";
 
 import { ProtectedRoute } from "./auth/ProtectedRoute.jsx";
 import VendorMenuPage from "./pages/VendorMenuPage.jsx";
+import { LandingPage } from "./pages/LandingPage.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { AccountPage } from "./pages/AccountPage.jsx";
@@ -39,7 +40,7 @@ export default function App() {
 
   const isVendorManagementRoute =
     /^\/vendors\/[^/]+(?:\/(?:dashboard|profile|status|manage-menu|orders)(?:\/.*)?)?\/?$/.test(
-      pathname
+      pathname,
     );
 
   const showNavbar =
@@ -56,7 +57,8 @@ export default function App() {
     <CartProvider>
       {showNavbar && <Navbar />}
       <Routes>
-        <Route path='/' element={<HomePage />} />
+        <Route path='/' element={<LandingPage />} />
+        <Route path='/home' element={<HomePage />} />
         <Route
           path='/map'
           element={
@@ -70,7 +72,6 @@ export default function App() {
         <Route path='/vendors' element={<VendorsPage />} />
         <Route path='/vendors/:vendorId/menu' element={<VendorMenuPage />} />
         <Route path='/reset-password' element={<ResetPasswordPage />} />
-        <Route path='/cart' element={<CartPage />} />
         {StaffOrdersPreview && (
           <Route
             path='/preview/staff-orders'
@@ -96,34 +97,17 @@ export default function App() {
         <Route path='/vendor-home' element={<VendorHomePage />} />
 
         <Route element={<ProtectedRoute />}>
-          <Route
-            path='/vendors/:vendorId'
-            element={<VendorLayout />}
-          >
-            <Route
-              index
-              element={<Navigate to='dashboard' replace />}
-            />
+          <Route path='/cart' element={<CartPage />} />
+          <Route path='/vendors/:vendorId' element={<VendorLayout />}>
+            <Route index element={<Navigate to='dashboard' replace />} />
 
-            <Route
-              path='dashboard/:orderId?'
-              element={<VendorOrdersPage />}
-            />
+            <Route path='dashboard/:orderId?' element={<VendorOrdersPage />} />
 
-            <Route
-              path='profile'
-              element={<VendorProfilePage />}
-            />
+            <Route path='profile' element={<VendorProfilePage />} />
 
-            <Route
-              path='status'
-              element={<VendorStatusPage />}
-            />
+            <Route path='status' element={<VendorStatusPage />} />
 
-            <Route
-              path='manage-menu'
-              element={<StaffMenuPage />}
-            />
+            <Route path='manage-menu' element={<StaffMenuPage />} />
 
             <Route
               path='orders'
