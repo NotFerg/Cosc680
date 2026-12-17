@@ -1,6 +1,7 @@
 import { MapContainer, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "./FoodTruckMap.css";
+import { MapControls } from "./MapControls.jsx";
 
 const christchurchCenter = [-43.5321, 172.6362];
 
@@ -12,8 +13,8 @@ export function FoodTruckMap({ children }) {
         center={christchurchCenter}
         zoom={13}
         keyboard
-        zoomControl
-        scrollWheelZoom={true}
+        zoomControl={false}
+        scrollWheelZoom
       >
         <TileLayer
           url='https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -22,6 +23,7 @@ export function FoodTruckMap({ children }) {
           }
           maxZoom={19}
         />
+        <MapControls />
         {children}
       </MapContainer>
     </section>

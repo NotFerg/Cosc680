@@ -63,6 +63,40 @@ router.post(
   },
 );
 
+const ORDER_HISTORY_LIMIT = 50;
+
+router.get(
+  "/",
+  (_req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    next();
+  },
+  requireAuth,
+  attachOrderRepository,
+  requireCustomer,
+  async (req, res) => {
+    try {
+      const rows = await req.orderRepository.listCustomerOrders(
+        req.auth.profileId,
+        ORDER_HISTORY_LIMIT,
+      );
+
+      return res.json({
+        orders: rows.map((order) => ({
+          orderId: order.id,
+          status: order.status,
+          vendorName: order.vendor_name,
+          createdAt: order.created_at,
+        })),
+      });
+    } catch {
+      return res.status(503).json({
+        message: "We couldn't load your orders. Please try again.",
+      });
+    }
+  },
+);
+
 const orderIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

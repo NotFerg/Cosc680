@@ -208,6 +208,79 @@ body {
   background-color: var(--chow-brown);
 }
 
+<<<<<<< frontend/src/theme.css
+/* ---------- Customer profile ---------- */
+
+.profile {
+  max-width: 520px;
+  padding-bottom: 7rem; /* clear the fixed bottom navbar */
+}
+
+.profile__title {
+  font-size: 3rem;
+  margin-bottom: 1.5rem;
+}
+
+.profile__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.profile__pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.95rem 1.5rem;
+  border: none;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--chow-brown);
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+.profile__pill::placeholder {
+  color: var(--chow-brown);
+  opacity: 1;
+}
+
+.profile__pill:focus-visible {
+  outline: 3px solid var(--chow-red);
+  outline-offset: 2px;
+}
+
+.profile__orders {
+  margin-top: 3.5rem;
+}
+
+.profile__subtitle {
+  font-size: 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.profile__order:hover {
+  color: var(--chow-brown);
+  filter: brightness(0.97);
+}
+
+.profile__pill:read-only {
+  cursor: default;
+}
+
+.profile__pill:not(:read-only) {
+  box-shadow: inset 0 0 0 1px rgba(68, 41, 19, 0.15);
+}
+
+.profile__cancel {
+  color: var(--chow-brown);
+  font-weight: 600;
+}
+
+.profile__pill[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--chow-red);
+}
 /* Navbar */
 .navbar-icon {
   width: clamp(24px, 6vw, 36px);

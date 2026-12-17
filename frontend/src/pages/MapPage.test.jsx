@@ -16,6 +16,10 @@ import MapPage from "./MapPage.jsx";
 
 vi.mock("leaflet", () => ({
   divIcon: () => ({}),
+  DomEvent: {
+    disableClickPropagation: () => {},
+    disableScrollPropagation: () => {},
+  },
 }));
 
 vi.mock("react-leaflet", () => ({
@@ -39,6 +43,19 @@ vi.mock("react-leaflet", () => ({
     <img alt={title} data-position={position.join(",")} />
   ),
   Popup: ({ children }) => children,
+  CircleMarker: () => null,
+  useMap: () => ({
+    on: () => {},
+    off: () => {},
+    locate: () => {},
+    stopLocate: () => {},
+    setView: () => {},
+    getZoom: () => 13,
+    getMinZoom: () => 0,
+    getMaxZoom: () => 19,
+    zoomIn: () => {},
+    zoomOut: () => {},
+  }),
 }));
 
 const vendors = [
@@ -113,7 +130,7 @@ describe("the public food truck map", () => {
       center: "-43.5321,172.6362",
       zoom: "13",
       keyboard: "true",
-      zoomControl: "true",
+      zoomControl: "false",
     });
     expect(screen.getByTestId("tile-layer").dataset.url).toBe(
       "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
