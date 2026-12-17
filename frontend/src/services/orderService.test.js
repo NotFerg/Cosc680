@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { submitPickupOrder } from "./orderService.js";
+import {
+  fetchOrderHistory,
+  OrderHistoryError,
+  submitPickupOrder,
+} from "./orderService.js";
 
 const order = {
   vendorId: 1,
@@ -148,5 +152,79 @@ describe("submitPickupOrder", () => {
 
     expect(result.outcome).toBe("rejected");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("fetchOrderHistory", () => {
+  function respond(status, body) {
+    const fetchMock = vi.fn().mockResolvedValue({
+      status,
+      ok: status >= 200 && status < 300,
+      json: async () => body,
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it("requests the customer's orders with their token and maps the response", async () => {
+    const fetchMock = respond(200, {
+      orders: [
+        {
+          orderId,
+          status: "collected",
+          vendorName: "Taco Truck",
+          createdAt: "2026-08-12T02:00:00Z",
+        },
+      ],
+    });
+
+    await expect(fetchOrderHistory(accessToken)).resolves.toEqual([
+      {
+        id: orderId,
+        status: "collected",
+        vendorName: "Taco Truck",
+        createdAt: "2026-08-12T02:00:00Z",
+      },
+    ]);
+
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toMatch(/\/api\/orders$/);
+    expect(options.headers.Authorization).toBe(`Bearer ${accessToken}`);
+    expect(options.cache).toBe("no-store");
+  });
+
+  it("does not call the API without a token", async () => {
+    const fetchMock = respond(200, { orders: [] });
+
+    await expect(fetchOrderHistory("")).rejects.toBeInstanceOf(OrderHistoryError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("asks the user to sign in again on 401", async () => {
+    respond(401, {});
+
+    await expect(fetchOrderHistory(accessToken)).rejects.toMatchObject({
+      message: "Your session could not be verified. Please sign in again.",
+    });
+  });
+
+  it.each([
+    ["a server error", 503, { message: "internal detail" }],
+    ["a missing orders array", 200, {}],
+    ["a malformed order id", 200, { orders: [{ orderId: "x", createdAt: "2026-08-12T02:00:00Z" }] }],
+    ["an invalid date", 200, { orders: [{ orderId, createdAt: "not a date" }] }],
+  ])("rejects %s with a safe message", async (_label, status, body) => {
+    respond(status, body);
+
+    await expect(fetchOrderHistory(accessToken)).rejects.toMatchObject({
+      name: "OrderHistoryError",
+      message: "We couldn't load your orders. Please try again.",
+    });
+  });
+
+  it("reports network failures safely", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+
+    await expect(fetchOrderHistory(accessToken)).rejects.toBeInstanceOf(OrderHistoryError);
   });
 });

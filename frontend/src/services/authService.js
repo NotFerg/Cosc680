@@ -9,6 +9,10 @@ const AUTH_ERROR_MESSAGES = Object.freeze({
   SIGN_UP_FAILED:
     "Could not create an account. Try again, or log in if you already have one.",
   DISPLAY_NAME_REQUIRED: "Enter a display name.",
+  PHONE_REQUIRED: "Enter a phone number.",
+  PHONE_INVALID:
+    "Enter a valid phone number: 7–15 digits, optionally starting with +. Spaces, dashes and brackets are fine.",
+  PROFILE_UPDATE_FAILED: "Couldn’t save your details. Please try again.",
   WEAK_PASSWORD: "Choose a stronger password and try again.",
   RESET_EMAIL_FAILED: "Couldn’t send the reset link. Please try again.",
   RESET_PASSWORD_FAILED: "Couldn’t update your password. Please try again.",
@@ -152,6 +156,39 @@ export async function signOut(client) {
   if (result?.error !== null) {
     throw new AuthenticationError("SIGN_OUT_FAILED");
   }
+}
+
+const PHONE_ALLOWED_CHARACTERS = /^\+?[\d\s()-]+$/;
+
+export function isValidPhoneNumber(phone) {
+  const value = String(phone ?? "").trim();
+  if (!PHONE_ALLOWED_CHARACTERS.test(value)) return false;
+
+  const digitCount = value.replace(/\D/g, "").length;
+  return digitCount >= 7 && digitCount <= 15;
+}
+
+export async function updateProfile(client, { displayName, phone }) {
+  const name = displayName?.trim();
+  const phoneNumber = phone?.trim();
+  if (!name) throw new AuthenticationError("DISPLAY_NAME_REQUIRED");
+  if (!phoneNumber) throw new AuthenticationError("PHONE_REQUIRED");
+  if (!isValidPhoneNumber(phoneNumber)) {
+    throw new AuthenticationError("PHONE_INVALID");
+  }
+
+  let result;
+  try {
+    result = await client.auth.updateUser({ data: { display_name: name, phone: phoneNumber } });
+  } catch {
+    throw new AuthenticationError("PROFILE_UPDATE_FAILED");
+  }
+
+  if (result?.error || !result?.data?.user) {
+    throw new AuthenticationError("PROFILE_UPDATE_FAILED");
+  }
+
+  return result.data.user;
 }
 
 export async function requestPassWordReset(client, email) {

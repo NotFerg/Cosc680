@@ -5,6 +5,8 @@ import {
   AuthenticationError,
   signInWithEmail,
   signOut,
+  isValidPhoneNumber,
+  updateProfile,
 } from './authService.js'
 
 describe('signInWithEmail', () => {
@@ -528,3 +530,105 @@ describe('signOut', () => {
     });
   });
 });
+
+describe('updateProfile', () => {
+  function clientReturning(result) {
+    return { auth: { updateUser: vi.fn().mockResolvedValue(result) } }
+  }
+
+  it('saves the trimmed name and phone to the user metadata', async () => {
+    const user = { id: 'user-123' }
+    const client = clientReturning({ data: { user }, error: null })
+
+    await expect(
+      updateProfile(client, { displayName: '  Mary Smith ', phone: ' 021 555 0100 ' }),
+    ).resolves.toBe(user)
+    expect(client.auth.updateUser).toHaveBeenCalledWith({
+      data: { display_name: 'Mary Smith', phone: '021 555 0100' },
+    })
+  })
+
+  it('requires a name', async () => {
+    const client = clientReturning({ data: { user: {} }, error: null })
+
+    await expect(
+      updateProfile(client, { displayName: '   ', phone: '021 555 0100' }),
+    ).rejects.toMatchObject({ code: 'DISPLAY_NAME_REQUIRED' })
+    expect(client.auth.updateUser).not.toHaveBeenCalled()
+  })
+
+  it('requires a phone number', async () => {
+    const client = clientReturning({ data: { user: {} }, error: null })
+
+    await expect(
+      updateProfile(client, { displayName: 'Mary', phone: '  ' }),
+    ).rejects.toMatchObject({
+      code: 'PHONE_REQUIRED',
+      message: 'Enter a phone number.',
+    })
+    expect(client.auth.updateUser).not.toHaveBeenCalled()
+  })
+
+  it('reports SDK errors safely', async () => {
+    const client = clientReturning({
+      data: { user: null },
+      error: { message: 'Sensitive internal detail' },
+    })
+
+    await expect(
+      updateProfile(client, { displayName: 'Mary', phone: '021 555 0100' }),
+    ).rejects.toMatchObject({
+      code: 'PROFILE_UPDATE_FAILED',
+      message: 'Couldn’t save your details. Please try again.',
+    })
+  })
+
+  it('reports thrown network errors safely', async () => {
+    const client = {
+      auth: { updateUser: vi.fn().mockRejectedValue(new Error('offline')) },
+    }
+
+    await expect(
+      updateProfile(client, { displayName: 'Mary', phone: '021 555 0100' }),
+    ).rejects.toMatchObject({ code: 'PROFILE_UPDATE_FAILED' })
+  })
+})
+
+describe('isValidPhoneNumber', () => {
+  it.each([
+    '021 123 4567',
+    '0211234567',
+    '+64 21 123 4567',
+    '(09) 555-0100',
+    '1234567',
+    '+123456789012345',
+  ])('accepts %s', (phone) => {
+    expect(isValidPhoneNumber(phone)).toBe(true)
+  })
+
+  it.each([
+    ['letters', '021 abc 4567'],
+    ['too few digits', '123456'],
+    ['too many digits', '1234567890123456'],
+    ['+ not at the start', '021+1234567'],
+    ['other symbols', '021.123.4567'],
+    ['only punctuation', '+ ( ) -'],
+    ['blank', ''],
+    ['missing', undefined],
+  ])('rejects %s', (_label, phone) => {
+    expect(isValidPhoneNumber(phone)).toBe(false)
+  })
+})
+
+describe('updateProfile phone validation', () => {
+  it('rejects an invalid phone number without saving anything', async () => {
+    const client = {
+      auth: { updateUser: vi.fn().mockResolvedValue({ data: { user: {} }, error: null }) },
+    }
+
+    await expect(
+      updateProfile(client, { displayName: 'Mary', phone: 'call me maybe' }),
+    ).rejects.toMatchObject({ code: 'PHONE_INVALID' })
+    expect(client.auth.updateUser).not.toHaveBeenCalled()
+  })
+})

@@ -295,7 +295,7 @@ describe("Authentication error handling UI", () => {
     });
 
     await screen.findByRole("heading", {
-      name: "Welcome to ChowChurch",
+      name: "Profile",
     });
 
     expect(screen.getByTestId("auth-status").textContent).toBe("authenticated");

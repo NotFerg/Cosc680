@@ -199,7 +199,7 @@ describe("Protected route integration", () => {
 
     expect(screen.getByTestId("current-path").textContent).toBe("/");
 
-    expect(screen.queryByText("You are logged in.")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
   });
 
   it("redirects unauthenticated users from a protected URL to login", async () => {
@@ -215,7 +215,7 @@ describe("Protected route integration", () => {
 
     expect(screen.getByTestId("current-path").textContent).toBe("/login");
 
-    expect(screen.queryByText("You are logged in.")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
   });
 
   it("allows authenticated users to access a protected URL", async () => {
@@ -225,11 +225,11 @@ describe("Protected route integration", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Welcome to ChowChurch",
+        name: "Profile",
       }),
     ).toBeTruthy();
 
-    expect(screen.getByText("customer@example.com")).toBeTruthy();
+    expect(screen.getByDisplayValue("customer@example.com")).toBeTruthy();
 
     expect(screen.getByTestId("current-path").textContent).toBe("/account");
   });
@@ -251,7 +251,7 @@ describe("Protected route integration", () => {
       "Checking your session…",
     );
 
-    expect(screen.queryByText("Welcome to ChowChurch")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
 
     expect(screen.queryByText("Log In")).toBeNull();
 
@@ -264,7 +264,7 @@ describe("Protected route integration", () => {
       });
     });
 
-    expect(await screen.findByText("Welcome to ChowChurch")).toBeTruthy();
+    expect(await screen.findByText("Profile")).toBeTruthy();
   });
 
   it("denies access when the existing session has expired", async () => {
@@ -282,7 +282,7 @@ describe("Protected route integration", () => {
 
     expect(screen.getByTestId("current-path").textContent).toBe("/login");
 
-    expect(screen.queryByText("You are logged in.")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
   });
 
   it("redirects authenticated users from login to their account", async () => {
@@ -292,7 +292,7 @@ describe("Protected route integration", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Welcome to ChowChurch",
+        name: "Profile",
       }),
     ).toBeTruthy();
 
@@ -304,7 +304,7 @@ describe("Protected route integration", () => {
 
     renderApplication(mock.client, "/account");
 
-    await screen.findByText("Welcome to ChowChurch");
+    await screen.findByText("Profile");
 
     await act(async () => {
       mock.emit("SIGNED_OUT", null);
@@ -318,8 +318,8 @@ describe("Protected route integration", () => {
 
     expect(screen.getByTestId("current-path").textContent).toBe("/login");
 
-    expect(screen.queryByText("Welcome to ChowChurch")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
 
-    expect(screen.queryByText("customer@example.com")).toBeNull();
+    expect(screen.queryByDisplayValue("customer@example.com")).toBeNull();
   });
 });

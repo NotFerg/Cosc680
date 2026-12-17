@@ -38,6 +38,15 @@ export function createOrderStatusFixture() {
       case "/rest/v1/pickup_orders": {
         pickupReads.push({ order: query.get("id"), customer: query.get("customer_id"), select: query.get("select") });
         if (failPickupReads) return json(res, 503, { message: "private fixture database error" });
+        if (!query.has("id")) {
+          const rows = staff.orders
+            .filter(order => query.get("customer_id") === "eq." + order.customer_id && profile?.id === order.customer_id)
+            .sort((a, b) => b.created_at.localeCompare(a.created_at))
+            .slice(0, Number(query.get("limit") ?? Infinity));
+          return json(res, 200, rows.map(row => ({
+            id: row.id, status: row.status, vendor_name: "Fixture Food Truck", created_at: row.created_at,
+          })));
+        }
         const row = staff.orders.find(order => query.get("id") === "eq." + order.id &&
           query.get("customer_id") === "eq." + order.customer_id && profile?.id === order.customer_id);
         return json(res, 200, row ? [{

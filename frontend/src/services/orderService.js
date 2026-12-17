@@ -79,3 +79,73 @@ export async function submitPickupOrder(order, accessToken) {
 
   return unknownResult();
 }
+
+const ORDER_HISTORY_UNAVAILABLE =
+  "We couldn't load your orders. Please try again.";
+const ORDER_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export class OrderHistoryError extends Error {
+  constructor(message = ORDER_HISTORY_UNAVAILABLE) {
+    super(message);
+    this.name = "OrderHistoryError";
+  }
+}
+
+function toHistoryEntry(order) {
+  if (
+    typeof order?.orderId !== "string" ||
+    !ORDER_ID_PATTERN.test(order.orderId) ||
+    typeof order.createdAt !== "string" ||
+    Number.isNaN(Date.parse(order.createdAt))
+  ) {
+    throw new OrderHistoryError();
+  }
+
+  return {
+    id: order.orderId,
+    status: typeof order.status === "string" ? order.status : null,
+    vendorName: typeof order.vendorName === "string" ? order.vendorName : null,
+    createdAt: order.createdAt,
+  };
+}
+
+/**
+ * Loads the signed-in customer's previous orders, newest first.
+ * Resolves to an array; rejects with OrderHistoryError (safe message).
+ */
+export async function fetchOrderHistory(accessToken, { signal } = {}) {
+  if (typeof accessToken !== "string" || !accessToken.trim()) {
+    throw new OrderHistoryError(REJECTION_MESSAGES[401]);
+  }
+
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  let response;
+
+  try {
+    response = await fetch(`${apiBaseUrl}/api/orders`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new OrderHistoryError();
+  }
+
+  if (response.status === 401) {
+    throw new OrderHistoryError(REJECTION_MESSAGES[401]);
+  }
+  if (!response.ok) throw new OrderHistoryError();
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new OrderHistoryError();
+  }
+
+  if (!Array.isArray(data?.orders)) throw new OrderHistoryError();
+
+  return data.orders.map(toHistoryEntry);
+}

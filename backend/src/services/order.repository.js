@@ -114,7 +114,21 @@ export function createOrderRepository(client) {
     return data;
   }
 
+  async function listCustomerOrders(customerId, limit) {
+    const { data, error } = await client
+      .from("pickup_orders")
+      .select("id, status, vendor_name, created_at")
+      .eq("customer_id", customerId)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (error) throw error;
+
+    return data ?? [];
+  }
+
   return {
+    listCustomerOrders,
     findProfileByAuthUserId,
     getVendor,
     getVendorStatus,

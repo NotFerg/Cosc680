@@ -145,3 +145,41 @@ test("a failed pickup lookup returns a safe, uncacheable error without order dat
     fixture.setPickupReadFailure(false);
   }
 });
+
+test("customers see only their own order history, newest first", async () => {
+  const id = await createOrder();
+
+  const response = await request("/orders", "customer-a");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  const { orders } = await response.json();
+  assert.ok(orders.length >= 1);
+  assert.deepEqual(orders.find(order => order.orderId === id), {
+    orderId: id,
+    status: "received",
+    vendorName: "Fixture Food Truck",
+    createdAt: "2026-12-12T04:15:00Z",
+  });
+  const listRead = fixture.pickupReads.at(-1);
+  assert.equal(listRead.order, null);
+  assert.equal(listRead.customer, "eq.00000000-0000-4000-8000-000000000021");
+
+  const other = await request("/orders", "customer-b");
+  assert.equal(other.status, 200);
+  assert.deepEqual(await other.json(), { orders: [] });
+
+  assert.equal((await request("/orders")).status, 401);
+  assert.equal((await request("/orders", "employee")).status, 403);
+});
+
+test("a failed order history lookup returns a safe, uncacheable error", async () => {
+  fixture.setPickupReadFailure(true);
+  try {
+    const response = await request("/orders", "customer-a");
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.deepEqual(await response.json(), { message: "We couldn't load your orders. Please try again." });
+  } finally {
+    fixture.setPickupReadFailure(false);
+  }
+});

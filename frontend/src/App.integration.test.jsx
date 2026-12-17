@@ -152,7 +152,7 @@ describe("Customer signup", () => {
     await submitSignup();
     const [onAuthChange] = supabase.auth.onAuthStateChange.mock.calls[0];
     await act(async () => onAuthChange("SIGNED_IN", session));
-    await screen.findByRole("heading", { name: "Welcome to ChowChurch" });
+    await screen.findByRole("heading", { name: "Profile" });
   });
 });
 
