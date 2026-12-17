@@ -13,11 +13,11 @@ import {
   removeItem,
 } from "./cartState.js";
 
-import {
-  submitPickupOrder,
-} from "../services/orderService.js";
+import { submitPickupOrder } from "../services/orderService.js";
 
 import { useAuth } from "../auth/AuthProvider.jsx";
+import { loadCart, saveCart } from "./cartSession.js";
+import { checkCart } from "../services/menuService.js";
 
 const CartContext = createContext(null);
 
@@ -31,63 +31,68 @@ export function CartProvider({ children }) {
   const [confirmationPending, setConfirmationPending] = useState(false);
 
   const submissionLock = useRef(false);
-  const previousUserId = useRef(null);
+  const [owner, setOwner] = useState();
   const submissionGeneration = useRef(0);
 
+  const currentId = status === "authenticated" ? (user?.id ?? null) : null;
+
   useLayoutEffect(() => {
-    if (status === "loading") {
+    if (status === "loading") return;
+
+    // Restore the cart when the customer changes or refreshes.
+    if (owner !== currentId) {
+      const saved = loadCart(currentId);
+
+      submissionGeneration.current += 1;
+      submissionLock.current = Boolean(saved?.pending);
+
+      setOwner(currentId);
+
+      setCart(saved?.cart ?? (owner ? INITIAL_CART_STATE : cart));
+
+      setIsSubmitting(false);
+      setConfirmationPending(false);
+
+      // Prevent another submission if the previous outcome is unknown.
+      setSubmissionResult(
+        saved?.pending
+          ? {
+              userId: currentId,
+              outcome: "unknown",
+              message: "Check with the truck before placing another order.",
+            }
+          : null,
+      );
+
       return;
     }
 
-    const currentUserId =
-      status === "authenticated"
-        ? user?.id ?? null
-        : null;
-
-    if (
-      previousUserId.current !== null &&
-      previousUserId.current !== currentUserId
-    ) {
-      submissionGeneration.current += 1;
-      submissionLock.current = false;
-
-      setCart(INITIAL_CART_STATE);
-      setIsSubmitting(false);
-      setSubmissionResult(null);
-      setConfirmationPending(false);
+    // Save changes after the correct customer's cart is loaded.
+    if (!isSubmitting) {
+      saveCart(currentId, cart, submissionResult?.outcome === "unknown");
     }
+  }, [status, currentId, owner, cart, isSubmitting, submissionResult]);
 
-    previousUserId.current = currentUserId;
-  }, [status, user?.id]);
-
-  const isCartLocked =
-    isSubmitting ||
-    submissionResult?.outcome === "unknown";
+  const isCartLocked = isSubmitting || submissionResult?.outcome === "unknown";
 
   function addCartItem(vendorId, item) {
     if (submissionLock.current) return;
 
     setSubmissionResult(null);
 
-    setCart((previousCart) =>
-      addItem(previousCart, vendorId, item)
-    );
+    setCart((previousCart) => addItem(previousCart, vendorId, item));
   }
 
   function updateCartQuantity(itemNo, quantity) {
     if (submissionLock.current) return;
 
-    setCart((previousCart) =>
-      updateQuantity(previousCart, itemNo, quantity)
-    );
+    setCart((previousCart) => updateQuantity(previousCart, itemNo, quantity));
   }
 
   function removeCartItem(itemNo) {
     if (submissionLock.current) return;
 
-    setCart((previousCart) =>
-      removeItem(previousCart, itemNo)
-    );
+    setCart((previousCart) => removeItem(previousCart, itemNo));
   }
 
   function clearCart() {
@@ -112,6 +117,36 @@ export function CartProvider({ children }) {
     setIsSubmitting(true);
     setSubmissionResult(null);
     setConfirmationPending(false);
+
+    // Recheck the latest menu and vendor status before submitting.
+    const issue = await checkCart(cart);
+
+    // Ignore results belonging to a previous customer.
+    if (requestGeneration !== submissionGeneration.current) {
+      return null;
+    }
+
+    // Stop checkout if the customer needs to review something.
+    if (issue) {
+      if (issue.cart) {
+        setCart(issue.cart);
+      }
+
+      const result = {
+        outcome: "rejected",
+        message: issue.message,
+        userId,
+      };
+
+      setSubmissionResult(result);
+
+      // Unlock the cart so the customer can make corrections.
+      submissionLock.current = false;
+      setIsSubmitting(false);
+
+      return result;
+    }
+    saveCart(userId, cart, true);
 
     const order = {
       vendorId: cart.vendorId,
@@ -182,9 +217,7 @@ export function useCart() {
   const context = useContext(CartContext);
 
   if (context === null) {
-    throw new Error(
-      "useCart must be used within a CartProvider"
-    );
+    throw new Error("useCart must be used within a CartProvider");
   }
 
   return context;

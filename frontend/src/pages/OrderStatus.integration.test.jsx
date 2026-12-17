@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter, useNavigate } from "react-router";
 import { afterAll, afterEach, expect, it, vi } from "vitest";
@@ -93,7 +94,7 @@ it("asks a visitor to sign in before fetching and then opens the original order"
   });
 });
 
-it("loads all four states and reads the latest data on refresh and page remount", async () => {
+it("shows only reached stages and marks the current step on refresh and remount", async () => {
   const fetchOrders = vi
     .fn()
     .mockResolvedValueOnce(statusResponse(firstOrder, "received"))
@@ -101,18 +102,53 @@ it("loads all four states and reads the latest data on refresh and page remount"
     .mockResolvedValueOnce(statusResponse(firstOrder, "ready_for_pickup"))
     .mockResolvedValueOnce(statusResponse(firstOrder, "collected"));
   const view = renderStatus(fetchOrders);
-  for (const label of ["Received", "Preparing", "Ready for Pickup"]) {
-    expect(await screen.findByText(label)).toBeTruthy();
-    if (label !== "Ready for Pickup")
+  const stages = ["Received", "Preparing", "Ready for Pickup", "Collected"];
+  for (const [index, label] of stages.entries()) {
+    if (label === "Collected") {
+      view.unmount();
+      renderStatus(fetchOrders);
+    } else if (index > 0) {
       fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
+    }
+    await screen.findByText(label);
+    const timeline = within(screen.getByRole("status"));
+    const steps = timeline.getAllByRole("listitem");
+    expect(steps).toHaveLength(index + 1);
+    steps.forEach((step, position) => {
+      expect(within(step).getByText(stages[position])).toBeTruthy();
+      expect(step.getAttribute("aria-current")).toBe(position === index ? "step" : null);
+    });
   }
-  view.unmount();
-  renderStatus(fetchOrders);
-  expect(await screen.findByText("Collected")).toBeTruthy();
   expect(fetchOrders).toHaveBeenCalledTimes(4);
   expect(
     fetchOrders.mock.calls.every(([, options]) => options.cache === "no-store"),
   ).toBe(true);
+});
+
+it("shows Auckland times only for reached stages, even if later timestamps exist", async () => {
+  const timestamps = {
+    received: "2026-12-12T09:16:59.661475Z",
+    preparing: "2026-12-12T09:40:59.661475Z",
+    ready_for_pickup: "2026-12-12T09:50:59.661475Z",
+    collected: "2026-12-12T09:55:59.661475Z",
+  };
+  const response = (status) => Response.json({ orderId: firstOrder, status, timestamps });
+  renderStatus(vi.fn()
+    .mockResolvedValueOnce(response("received"))
+    .mockResolvedValueOnce(response("collected")));
+
+  await screen.findByText("Received");
+  const firstStep = within(screen.getByRole("status")).getByRole("listitem");
+  expect(within(firstStep).getByText(/^10:16 pm$/i)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
+  await screen.findByText("Collected");
+  const steps = within(screen.getByRole("status")).getAllByRole("listitem");
+  const expectedTimes = [/^10:16 pm$/i, /^10:40 pm$/i, /^10:50 pm$/i, /^10:55 pm$/i];
+  expect(steps).toHaveLength(expectedTimes.length);
+  steps.forEach((step, index) => {
+    expect(within(step).getByText(expectedTimes[index])).toBeTruthy();
+  });
 });
 
 it.each([403, 404])(
@@ -129,7 +165,8 @@ it.each([403, 404])(
       "We couldn't find that order.",
     );
     expect(screen.queryByText("private upstream detail")).toBeNull();
-    expect(screen.queryByText("Current stage:")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText(firstOrder)).toBeNull();
   },
 );
 
@@ -224,7 +261,8 @@ it("cancels on order ID, token and identity changes and disregards stale results
   expect(screen.getByRole("alert").textContent).toBe(
     "We couldn't find that order.",
   );
-  expect(screen.queryByText("Current stage:")).toBeNull();
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.queryByText(secondOrder)).toBeNull();
 });
 
 it("clears a displayed status when a refreshed session is rejected", async () => {
@@ -243,7 +281,8 @@ it("clears a displayed status when a refreshed session is rejected", async () =>
   expect(screen.getByRole("alert").textContent).toBe(
     "Your session could not be verified. Please sign in again.",
   );
-  expect(screen.queryByText("Current stage:")).toBeNull();
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.queryByText(firstOrder)).toBeNull();
 });
 
 it("sign-out cancels the outstanding read and clears its timer", async () => {

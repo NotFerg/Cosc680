@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 import { fetchVendors } from "../services/menuService.js";
+import VendorCard from "../components/VendorCard.jsx";
 
 export default function VendorsPage() {
   const [vendors, setVendors] = useState([]);
@@ -29,7 +29,7 @@ export default function VendorsPage() {
 
   return (
     <div className='container py-3'>
-      <h1>Vendors</h1>
+      <h1 className='bagel-fat-one-regular'>Vendors</h1>
       {status === "loading" && <p role='status'>Loading vendors…</p>}
       {status === "error" && (
         <p role='alert'>Couldn’t load vendors. Please try again.</p>
@@ -41,17 +41,7 @@ export default function VendorsPage() {
         <ul className='list-unstyled'>
           {vendors.map((vendor) => (
             <li key={vendor.id} className='mb-3'>
-              <Link
-                to={`/vendors/${vendor.id}/menu`}
-                className='d-block link-body-emphasis'
-              >
-                <span className='fw-semibold'>{vendor.name}</span>
-                <span
-                  className='d-block rounded-3 bg-dark mt-1'
-                  style={{ height: "5rem" }}
-                  aria-hidden='true'
-                />
-              </Link>
+              <VendorCard vendor={vendor} />
             </li>
           ))}
         </ul>

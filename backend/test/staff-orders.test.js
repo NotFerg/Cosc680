@@ -80,8 +80,74 @@ test("collected orders keep their details and distinct IDs across pages when ref
   assert.ok(queueReads.every(call => call.url.searchParams.get("order") === "created_at.desc,id.desc"));
 });
 
+test("dashboard bounds history by Auckland midnight across both daylight saving changes", async t => {
+  const length = fixtureOrders.length;
+  t.after(() => { fixtureOrders.length = length; });
+  for (const [date, start, end] of [
+    ["2026-04-05", "2026-04-04T11:00:00Z", "2026-04-05T12:00:00Z"],
+    ["2026-09-27", "2026-09-26T12:00:00Z", "2026-09-27T11:00:00Z"],
+  ]) {
+    const times = [Date.parse(start) - 1, Date.parse(start), Date.parse(end) - 1, Date.parse(end)];
+    times.forEach((time, i) => fixtureOrders.push({
+      ...fixtureOrders[0], id: date + i, created_at: new Date(time).toISOString(),
+    }));
+    const response = await getOrders(1, "employee", "?list=dashboard&history=1&date=" + date);
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).map(row => row.id), [date + 1, date + 2]);
+  }
+  assert.equal((await getOrders(1, "employee", "?list=dashboard&date=2026-02-30")).status, 400);
+});
+
+test("dashboard returns the customer details linked to the selected order", async t => {
+  const order = fixtureOrders.find(row => row.id === "new");
+  const contact = { customer_name: "Test Customer", customer_email: "test@example.com", customer_phone: "0210000000" };
+  Object.assign(order, contact);
+  t.after(() => Object.keys(contact).forEach(key => delete order[key]));
+  const response = await getOrders(vendors.assigned, "employee", "?list=dashboard");
+  const row = (await response.json()).find(row => row.id === order.id);
+  assert.equal(row.customerName, contact.customer_name);
+  assert.equal(row.customerEmail, contact.customer_email);
+  assert.equal(row.customerPhone, contact.customer_phone);
+});
+
+test("the dashboard combines all statuses for one truck and keeps unknown collection times explicit", async t => {
+  const done = fixtureOrders.find(order => order.id === "done");
+  const read = async () => {
+    const response = await getOrders(vendors.assigned, "employee", "?list=dashboard");
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const rows = await read();
+  assert.deepEqual(rows.map(row => row.id), ["new", "cooking", "ready"]);
+  t.after(() => { delete done.collected_at; });
+  done.collected_at = new Date().toISOString();
+  const recent = await read();
+  assert.equal(recent.find(row => row.id === done.id).collectedAt, done.collected_at);
+  delete done.collected_at;
+  const history = await getOrders(vendors.assigned, "employee", "?list=dashboard&history=1");
+  assert.ok((await history.json()).some(row => row.id === done.id));
+  assert.equal((await getOrders(vendors.other, "employee", "?list=dashboard")).status, 403);
+  assert.equal((await getOrders(vendors.assigned, "customer", "?list=dashboard")).status, 403);
+});
+
+test("the dashboard still serves the queue before collection tracking is installed", async t => {
+  const legacy = createStaffOrderFixture({ collectionTracking: false });
+  database.removeListener("request", handleSupabase);
+  database.on("request", legacy.handleSupabase);
+  t.after(() => {
+    database.removeListener("request", legacy.handleSupabase);
+    database.on("request", handleSupabase);
+  });
+  const response = await getOrders(vendors.assigned, "employee", "?list=dashboard");
+  assert.equal(response.status, 200);
+  const orders = await response.json();
+  assert.deepEqual(orders.map(row => row.id), ["done", "new", "cooking", "ready"]);
+  assert.equal(orders[0].collectedAt, null);
+  assert.ok(legacy.requests.some(call => call.url.searchParams.get("select")?.includes("collected_at")));
+});
+
 test("an assigned vendor with no orders receives an empty active or completed list", async () => {
-  for (const query of ["?list=active", "?list=completed"]) {
+  for (const query of ["?list=active", "?list=completed", "?list=dashboard"]) {
     const res = await getOrders(vendors.empty, "employee", query);
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), []);
@@ -191,6 +257,10 @@ test("the status endpoint enforces vendor scope and persists each legal step for
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { id: orderId, status });
     assert.equal((await advance(status)).status, 409);
+    const dashboard = await getOrders(1, "employee", "?list=dashboard&history=1");
+    const saved = (await dashboard.json()).find(order => order.id === orderId);
+    assert.equal(saved.status, status);
+    assert.equal(saved.collectedAt, status === "collected" ? "2026-12-01T00:00:00Z" : null);
     for (const list of ["active", "completed"]) {
       const res = await getOrders(1, "employee", "?list=" + list);
       const row = (await res.json()).find(order => order.id === orderId);

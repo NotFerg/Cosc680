@@ -1,6 +1,10 @@
 import { NavLink } from "react-router";
 import { useCart } from "../cart/CartProvider.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
+import homeIcon from "../assets/NavBar/Home.png";
+import mapIcon from "../assets/NavBar/Map.png";
+import profileIcon from "../assets/NavBar/Profile.png";
+import vendorIcon from "../assets/NavBar/Vendors.png";
 
 export default function Navbar({}) {
   const { cart, submissionResult, setConfirmationPending } = useCart();
@@ -34,30 +38,32 @@ export default function Navbar({}) {
             <span className='navbar-toggler-icon'></span>
           </button>
           <div className='collapse navbar-collapse' id='navbarSupportedContent'>
-            <ul className='navbar-nav me-auto mb-2 mb-lg-0'>
+            <ul className='navbar-nav flex-row justify-content-evenly align-items-center w-100'>
               <li className='nav-item'>
-                <NavLink className='nav-link' to='/'>
-                  Home
+                <NavLink className='nav-link' to='/home'>
+                  <img src={homeIcon} alt='Home' className='navbar-icon' />
                 </NavLink>
               </li>
 
               <li className='nav-item'>
                 <NavLink className='nav-link' to='/vendors'>
-                  Vendors
+                  <img src={vendorIcon} alt='Vnedor' className='navbar-icon' />
                 </NavLink>
               </li>
 
               <li className='nav-item'>
                 <NavLink className='nav-link' to='/map'>
-                  Map
+                  <img src={mapIcon} alt='Map' className='navbar-icon' />
                 </NavLink>
               </li>
 
-              <li className='nav-item'>
-                <NavLink className='nav-link' to='/cart'>
-                  Cart ({itemCount})
-                </NavLink>
-              </li>
+              {status === "authenticated" && (
+                <li className='nav-item'>
+                  <NavLink className='nav-link' to='/cart'>
+                    Cart ({itemCount})
+                  </NavLink>
+                </li>
+              )}
 
               {status === "authenticated" &&
                 submissionResult?.outcome === "success" &&

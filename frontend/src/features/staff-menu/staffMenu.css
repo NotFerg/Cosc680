@@ -1,0 +1,32 @@
+.staff-menu {
+  max-width: 60rem;
+}
+
+.staff-menu-price {
+  max-width: 16rem;
+}
+
+.staff-menu-item {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1rem;
+  padding-block: 1rem;
+}
+
+.staff-menu-placeholder {
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--bs-secondary-bg);
+}
+
+@media (max-width: 575.98px) {
+  .staff-menu-item {
+    grid-template-columns: 3rem minmax(0, 1fr);
+    gap: .75rem;
+  }
+
+  .staff-menu-actions {
+    grid-column: 2;
+  }
+}

@@ -1,0 +1,124 @@
+/* Shared vendor layout */
+
+.vendor-layout {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--chow-cream);
+  color: var(--chow-brown);
+  font-family: "Albert Sans", sans-serif;
+}
+
+/* Sidebar */
+
+.vendor-sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+
+  width: 240px;
+  padding: 32px 20px;
+
+  background-color: var(--chow-red);
+}
+
+/* Brand */
+
+.vendor-sidebar__brand {
+  display: flex;
+  justify-content: center;
+
+  margin-bottom: 48px;
+}
+
+.vendor-sidebar__logo {
+  display: block;
+
+  width: 160px;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Navigation */
+
+.vendor-sidebar__navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vendor-sidebar__link {
+  display: block;
+
+  padding: 12px 16px;
+  border-radius: 8px;
+
+  color: var(--chow-cream);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+
+  transition: background-color 0.15s ease;
+}
+
+.vendor-sidebar__link:hover,
+.vendor-sidebar__link.is-active {
+  background-color: var(--chow-brown);
+  color: var(--chow-cream);
+}
+
+.vendor-sidebar__link:focus-visible {
+  outline: 3px solid var(--chow-cream);
+  outline-offset: 3px;
+}
+
+/* Dynamic page content */
+
+.vendor-layout__content {
+  flex: 1;
+  min-width: 0;
+
+  padding: 32px;
+}
+
+.vendor-layout__content h1 {
+  font-family: "Bagel Fat One", system-ui;
+  font-weight: 400;
+  color: var(--chow-red);
+}
+
+/* Responsive layout */
+
+@media (max-width: 768px) {
+  .vendor-layout {
+    flex-direction: column;
+  }
+
+  .vendor-sidebar {
+    width: 100%;
+    padding: 16px;
+  }
+
+  .vendor-sidebar__brand {
+    margin-bottom: 16px;
+  }
+
+  .vendor-sidebar__logo {
+    width: 100px;
+  }
+
+  .vendor-sidebar__navigation {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .vendor-sidebar__link {
+    flex: 1;
+    padding: 12px 4px;
+    font-size: clamp(0.85rem, 3.8vw, 1.1rem);
+    text-align: center;
+  }
+
+  .vendor-layout__content {
+    padding: 20px;
+  }
+}

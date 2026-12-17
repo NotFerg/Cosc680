@@ -13,7 +13,8 @@
     "test:staff-orders": "vitest run --config acceptance/vitest.config.js"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.119.2",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "bootstrap": "^5.3.9",
     "leaflet": "1.9.4",
     "react": "19.3.1",

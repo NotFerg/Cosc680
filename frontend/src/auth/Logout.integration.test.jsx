@@ -9,6 +9,12 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import App from "../App.jsx";
 import { AuthProvider, useAuth } from "./AuthProvider.jsx";
 import { supabase } from "../lib/supabase.js";
+import { fetchOrderHistory } from "../services/orderService.js";
+
+vi.mock("../services/orderService.js", async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchOrderHistory: vi.fn(),
+}));
 
 vi.mock("../lib/supabase.js", () => ({
   supabase: {
@@ -36,6 +42,7 @@ function createSession() {
 beforeEach(() => {
   vi.resetAllMocks();
   authListener = undefined;
+  vi.mocked(fetchOrderHistory).mockResolvedValue([]);
 
   supabase.auth.getSession.mockResolvedValue({
     data: {
@@ -111,7 +118,7 @@ async function renderAuthenticatedApp() {
   );
 
   await screen.findByRole("heading", {
-    name: "Welcome to ChowChurch",
+    name: "Profile",
   });
 }
 
@@ -167,7 +174,7 @@ describe("Logout integration", () => {
 
     expect(screen.getByTestId("current-path").textContent).toBe("/login");
 
-    expect(screen.queryByText("Welcome to ChowChurch")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
 
     expect(screen.queryByText("customer@example.com")).toBeNull();
   });
@@ -193,7 +200,7 @@ describe("Logout integration", () => {
       "unauthenticated",
     );
 
-    expect(screen.queryByText("Welcome to ChowChurch")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
 
     expect(screen.queryByText("customer@example.com")).toBeNull();
   });
@@ -323,7 +330,7 @@ describe("Logout integration", () => {
 
     expect(screen.getByTestId("current-path").textContent).toBe("/login");
 
-    expect(screen.queryByText("Welcome to ChowChurch")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
 
     expect(screen.queryByText("customer@example.com")).toBeNull();
 
@@ -339,6 +346,6 @@ describe("Logout integration", () => {
 
     expect(screen.getByTestId("current-path").textContent).toBe("/login");
 
-    expect(screen.queryByText("Welcome to ChowChurch")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-export function createStaffOrderFixture() {
+export function createStaffOrderFixture({ collectionTracking = true } = {}) {
   const operator = "00000000-0000-4000-8000-000000000001";
   const profileId = "00000000-0000-4000-8000-000000000010";
   const assignedVendorIds = new Set([1, 3]);
@@ -50,20 +50,36 @@ export function createStaffOrderFixture() {
       const next = { received: "preparing", preparing: "ready_for_pickup", ready_for_pickup: "collected" };
       if (next[order.status] !== p_status) return json(409, { code: "PT409", message: "Invalid transition" });
       order.status = p_status;
+      if (p_status === "collected") order.collected_at = "2026-12-01T00:00:00Z";
       return json(200, { id: order.id, status: order.status });
     }
     if (url.pathname === "/rest/v1/staff_order_queue") {
       if (token === "Bearer order-error") return json(403, { code: "42501", message: "permission denied" });
+      if (!collectionTracking && query.get("select")?.includes("collected_at")) {
+        return json(400, { code: "42703", message: "Missing collection column" });
+      }
       const vendor = Number(query.get("vendor_id")?.slice(3));
       const statuses = query.get("status")?.match(/^in\.\((.+)\)$/)?.[1].split(",") ?? [];
       let rows = fixtures.filter(row => row.vendor_id === vendor && statuses.includes(row.status));
+      for (const bound of query.getAll("created_at")) {
+        const time = Date.parse(bound.slice(bound.indexOf(".") + 1));
+        rows = rows.filter(row => bound.startsWith("gte.") ? Date.parse(row.created_at) >= time : Date.parse(row.created_at) < time);
+      }
       const descending = query.get("order") === "created_at.desc,id.desc";
       const direction = descending ? -1 : 1;
       rows.sort((a, b) => direction * (a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)));
-      if (query.has("or")) {
+      const filters = query.getAll("or");
+      const recent = filters.find(filter => filter.includes("status.neq.collected"));
+      if (recent) {
+        const since = recent.split("created_at.gte.")[1].split(",")[0];
+        rows = rows.filter(row => row.status !== "collected" || row.created_at >= since ||
+          row.collected_at >= since);
+      }
+      const cursor = filters.find(filter => filter.startsWith("(created_at."));
+      if (cursor) {
         const operator = descending ? "lt" : "gt";
         const lastOrder = rows.find(row =>
-          query.get("or") === `(created_at.${operator}.${row.created_at},and(created_at.eq.${row.created_at},id.${operator}.${row.id}))`);
+          cursor === `(created_at.${operator}.${row.created_at},and(created_at.eq.${row.created_at},id.${operator}.${row.id}))`);
         if (!lastOrder) return json(400, { message: "Unknown cursor" });
         rows = rows.slice(rows.indexOf(lastOrder) + 1);
       }

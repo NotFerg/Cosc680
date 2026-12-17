@@ -63,6 +63,40 @@ router.post(
   },
 );
 
+const ORDER_HISTORY_LIMIT = 50;
+
+router.get(
+  "/",
+  (_req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    next();
+  },
+  requireAuth,
+  attachOrderRepository,
+  requireCustomer,
+  async (req, res) => {
+    try {
+      const rows = await req.orderRepository.listCustomerOrders(
+        req.auth.profileId,
+        ORDER_HISTORY_LIMIT,
+      );
+
+      return res.json({
+        orders: rows.map((order) => ({
+          orderId: order.id,
+          status: order.status,
+          vendorName: order.vendor_name,
+          createdAt: order.created_at,
+        })),
+      });
+    } catch {
+      return res.status(503).json({
+        message: "We couldn't load your orders. Please try again.",
+      });
+    }
+  },
+);
+
 const orderIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -84,14 +118,36 @@ router.get(
     }
 
     try {
-      const order = await req.orderRepository.findOrderStatus(
+      const order = await req.orderRepository.findOrderDetails(
         orderId,
         req.auth.profileId,
       );
 
       if (!order) return res.status(404).json(notFound);
 
-      return res.json({ orderId: order.id, status: order.status });
+      const totalCents = order.order_items?.length
+        ? order.order_items.reduce(
+            (total, item) =>
+              total + Math.round(item.unit_price_nzd * 100) * item.quantity,
+            0,
+          )
+        : null;
+
+      return res.json({
+        orderId: order.id,
+        status: order.status,
+        vendorName: order.vendor_name,
+        pickupAddress: order.pickup_address,
+        estimatedPickupAt: order.estimated_pickup_at,
+        totalCents,
+
+        timestamps: {
+          received: order.created_at,
+          preparing: order.preparing_at,
+          ready_for_pickup: order.ready_at,
+          collected: order.collected_at,
+        },
+      });
     } catch {
       return res.status(503).json({
         message: "We couldn't load the order status. Please try again.",

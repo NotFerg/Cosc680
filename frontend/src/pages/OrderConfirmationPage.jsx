@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
+import logo from "../assets/logo.png";
+import { formatPrice } from "../cart/orderPricing.js";
 
-const apiBase = (import.meta.env.VITE_API_BASE_URL ?? "")
-  .replace(/\/$/, "");
+const apiBase = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 
 const ACCEPTED_STATUSES = new Set([
   "received",
@@ -42,7 +43,7 @@ function OrderConfirmationDetails({ orderId, token }) {
             },
             cache: "no-store",
             signal: controller.signal,
-          }
+          },
         );
 
         let next;
@@ -71,6 +72,10 @@ function OrderConfirmationDetails({ orderId, token }) {
 
           next = {
             orderId: order.orderId,
+            vendorName: order.vendorName,
+            pickupAddress: order.pickupAddress,
+            estimatedPickupAt: order.estimatedPickupAt,
+            totalCents: order.totalCents,
           };
         }
 
@@ -110,7 +115,7 @@ function OrderConfirmationDetails({ orderId, token }) {
   if (result.error) {
     return (
       <main className='container py-4'>
-        <h1>Order confirmation</h1>
+        <h1 className='bagel-fat-one-regular'>Order confirmation</h1>
 
         <div className='alert alert-warning' role='alert'>
           {result.error}
@@ -128,53 +133,61 @@ function OrderConfirmationDetails({ orderId, token }) {
   }
 
   return (
-    <main className='container py-4'>
-      <h1 className='text-success'>
-        Order received!
-      </h1>
-
-      <p>
-        Your pickup order has been successfully placed.
+    <div className='container py-4'>
+      <h1 className='bagel-fat-one-regular mb-2'>Thank You!</h1>
+      <img
+        src={logo}
+        alt='ChowChurch'
+        width={140}
+        className='d-block mx-auto mb-4'
+      />
+      <p className='albert-sans-300'>Order Number:</p>
+      <p className='albert-sans-400'>{result.orderId}</p>
+      <p className='albert-sans-300'>Estimated Pickup Time:</p>
+      <p className='albert-sans-400'>
+        {" "}
+        {result.estimatedPickupAt
+          ? new Date(result.estimatedPickupAt).toLocaleTimeString("en-NZ", {
+              hour: "numeric",
+              minute: "2-digit",
+              hour12: true,
+              timeZone: "Pacific/Auckland",
+            })
+          : "Unavailable"}
       </p>
-
-      <div className='card mb-3'>
-        <div className='card-body'>
-          <h2 className='h5'>Order reference</h2>
-
-          <p className='fw-semibold text-break mb-0'>
-            {result.orderId}
-          </p>
-        </div>
+      <p className='albert-sans-300'>
+        {result.vendorName ?? "Vendor unavailable"}
+      </p>
+      <p className='albert-sans-400'>
+        {result.pickupAddress ?? "Address unavailable"}
+      </p>
+      <p className='albert-sans-300'>Total</p>
+      <p className='albert-sans-400'>
+        {Number.isSafeInteger(result.totalCents) && result.totalCents >= 0
+          ? `${formatPrice(result.totalCents)} NZD`
+          : "Unavailable"}
+      </p>
+      <div className='mb-5'>
+        <Link
+          to={`/orders/${result.orderId}`}
+          className='btn btn-lg chow-button me-5'
+        >
+          Track Order
+        </Link>
+        <Link to={`/vendors`} className='btn btn-lg chow-button'>
+          Contiue Browsing
+        </Link>
       </div>
 
       <div className='alert alert-info'>
         <h2 className='h5'>Payment at pickup</h2>
 
         <p>
-          Please pay in person when you collect your
-          order from the food truck.
+          Please pay in person when you collect your order from the food truck.
         </p>
 
-        <p className='mb-0'>
-          No online payment is required.
-        </p>
+        <p className='mb-0'>No online payment is required.</p>
       </div>
-
-      <div className='d-flex flex-wrap gap-2'>
-        <Link
-          to={`/orders/${result.orderId}`}
-          className='btn btn-primary'
-        >
-          View order status
-        </Link>
-
-        <Link
-          to='/vendors'
-          className='btn btn-outline-primary'
-        >
-          Continue browsing
-        </Link>
-      </div>
-    </main>
+    </div>
   );
 }

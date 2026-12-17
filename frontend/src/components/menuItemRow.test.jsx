@@ -27,9 +27,7 @@ describe("MenuItemRow", () => {
     try {
       expect(screen.getByText("Sold out")).toBeTruthy();
 
-      const button = screen.getByRole("button", {
-        name: "Add to order",
-      });
+      const button = screen.getByRole("button", { name: "+" });
 
       expect(button.disabled).toBe(true);
 

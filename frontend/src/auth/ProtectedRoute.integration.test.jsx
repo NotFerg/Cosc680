@@ -8,6 +8,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 
 import { MemoryRouter, useLocation } from "react-router";
@@ -86,12 +87,64 @@ function renderApplication(client, path) {
 }
 
 describe("Protected route integration", () => {
+  it("combines Auckland date, status and search filters through order details", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-14T11:30:00Z"));
+      const orders = ["received", "preparing", "ready_for_pickup", "collected", "collected"].map((status, i) => ({
+        id: "Abc-" + i, status, customerName: i === 1 ? "LaPaglia, David" : null,
+        receivedAt: i === 4 ? "2026-12-14T10:59:59Z" : "2026-12-14T11:00:00Z",
+        collectedAt: i === 4 ? "2026-12-14T11:10:00Z" : null,
+        currency: "NZD", totalCents: 500,
+      }));
+      const fetchOrders = vi.fn(async url => Response.json(url.includes("date=2026-12-14") ? orders.slice(4) : orders.slice(0, 4)));
+      vi.stubGlobal("fetch", fetchOrders);
+      renderApplication(createMockClient(createSession()).client, "/vendors/17/dashboard");
+      const change = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+      const rows = () => screen.queryAllByRole("link", { name: /#Abc-/ });
+      await screen.findByRole("searchbox");
+      expect(rows()).toHaveLength(4);
+      expect(screen.getByLabelText("Order date").value).toBe("2026-12-15");
+      expect(screen.getByText("Daily Sales").nextElementSibling.textContent).toBe("$5.00");
+      for (const term of ["david", "LAPAGLIA", " David  LaPaglia ", "lapaglia, david", "#ABC-1", "bc-1"]) {
+        change("Search orders", term);
+        expect(rows()).toHaveLength(1);
+        expect(rows()[0].textContent).toContain("#Abc-1");
+      }
+      change("Status", "received");
+      expect(rows()).toHaveLength(0);
+      change("Status", "preparing");
+      fireEvent.click(rows()[0]);
+      fireEvent.click(screen.getByRole("link", { name: "Dashboard" }));
+      expect(screen.getByRole("searchbox").value).toBe("bc-1");
+      expect(screen.getByLabelText("Status").value).toBe("preparing");
+      change("Search orders", "");
+      for (const order of orders.slice(0, 4)) {
+        change("Status", order.status);
+        expect(rows()).toHaveLength(1);
+        expect(rows()[0].textContent).toContain(order.id);
+      }
+      change("Status", "");
+      expect(rows()).toHaveLength(4);
+      expect(fetchOrders).toHaveBeenCalledTimes(1);
+      change("Order date", "2026-12-14");
+      await screen.findByText("#Abc-4");
+      expect(rows()).toHaveLength(1);
+      expect(screen.getByText("Daily Sales").nextElementSibling.textContent).toBe("$5.00");
+      change("Order date", "");
+      await waitFor(() => expect(rows()).toHaveLength(4));
+      expect(fetchOrders).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("loads and refreshes the signed-in vendor queue, and clears it when access ends", async () => {
     const order = {
       id: "order-a",
       reference: "order-001",
       status: "ready_for_pickup",
-      receivedAt: "2026-12-01T00:00:00Z",
+      receivedAt: new Date().toISOString(),
       items: [{ id: 1, name: "Pie", quantity: 2 }],
       totalCents: 1200,
       currency: "NZD",
@@ -99,8 +152,6 @@ describe("Protected route integration", () => {
     const fetchOrders = vi
       .fn()
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
-      .mockResolvedValueOnce(Response.json([order]))
-      .mockResolvedValueOnce(Response.json([]))
       .mockResolvedValueOnce(Response.json([order]))
       .mockResolvedValueOnce(new Response(null, { status: 403 }));
     vi.stubGlobal("fetch", fetchOrders);
@@ -111,34 +162,21 @@ describe("Protected route integration", () => {
 
     expect((await screen.findByRole("alert")).textContent).toMatch(/refresh/i);
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: /order-001.*Ready for Pickup/i,
-      }),
-    );
+    const row = await screen.findByRole("link", { name: /#order-a.*Ready for Pickup/i });
+    expect(screen.getByTestId("current-path").textContent).toBe("/vendors/17/dashboard");
+    expect(screen.queryByRole("link", { name: "Orders" })).toBeNull();
+    expect(screen.getByText("Daily Sales")).toBeTruthy();
+    fireEvent.click(row);
     expect(screen.getByText("Pie")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Collected" })).toBeTruthy();
-    const completed = screen.getByRole("button", { name: "Completed orders" });
-    fireEvent.click(completed);
-    expect(await screen.findByText("No completed orders.")).toBeTruthy();
-    expect(
-      screen
-        .getByRole("button", { name: "Completed orders" })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
-    expect(fetchOrders).toHaveBeenLastCalledWith(
-      expect.stringContaining("/17/orders?list=completed"),
-      expect.any(Object),
-    );
+    expect(screen.getByRole("button", { name: "Collected" }).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("link", { name: /.+Dashboard$/i }));
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "collected" } });
+    expect(await screen.findByText("No matching orders for this date.")).toBeTruthy();
     expect(screen.queryByText("Pie")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Current orders" }));
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: /order-001.*Ready for Pickup/i,
-      }),
-    );
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "" } });
+    fireEvent.click(await screen.findByRole("link", { name: /#order-a.*Ready for Pickup/i }));
     expect(fetchOrders).toHaveBeenCalledWith(
-      expect.stringMatching(/\/api\/vendors\/17\/orders$/),
+      expect.stringMatching(/\/api\/vendors\/17\/orders\?list=dashboard$/),
       expect.objectContaining({
         headers: { Authorization: "Bearer mock-access-token" },
       }),
@@ -146,7 +184,7 @@ describe("Protected route integration", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/access/i);
-    expect(screen.queryByText("order-001")).toBeNull();
+    expect(screen.queryByText(/#order-a/)).toBeNull();
     expect(screen.queryByText("Pie")).toBeNull();
   });
 
@@ -155,7 +193,7 @@ describe("Protected route integration", () => {
       id: "7d731dbd-56ef-4a36-83ec-e028b355cc33",
       reference: "order-007",
       status: "received",
-      receivedAt: "2026-12-01T00:00:00Z",
+      receivedAt: new Date().toISOString(),
       items: [{ id: 1, name: "Pie", quantity: 2 }],
       totalCents: 1200,
       currency: "NZD",
@@ -169,39 +207,30 @@ describe("Protected route integration", () => {
         order.status = JSON.parse(options.body).status;
         return Response.json({ id: order.id, status: order.status });
       }
-      return Response.json(
-        url.endsWith("?list=completed") === (order.status === "collected")
-          ? [order]
-          : [],
-      );
+      return Response.json([order]);
     });
     vi.stubGlobal("fetch", fetchOrders);
     renderApplication(
       createMockClient(createSession()).client,
       "/vendors/17/orders",
     );
-    fireEvent.click(
-      await screen.findByRole("button", { name: /order-007.*Received/ }),
-    );
+    fireEvent.click(await screen.findByRole("link", { name: new RegExp(order.id + ".*Received") }));
+    expect(screen.getByText("#" + order.id)).toBeTruthy();
+    expect(screen.queryByText("#007")).toBeNull();
+    expect(screen.getByRole("button", { name: "Collected" }).disabled).toBe(true);
     for (const label of ["Preparing", "Ready for Pickup", "Collected"]) {
       expect(screen.getByText("Pie")).toBeTruthy();
-      fireEvent.click(
-        await screen.findByRole("button", { name: label, exact: true }),
-      );
-      if (label !== "Collected")
-        await screen.findByRole("button", {
-          name: new RegExp("order-007.*" + label),
-        });
+      const action = screen.getByRole("button", { name: label });
+      expect(action.disabled).toBe(false);
+      fireEvent.click(action);
+      await waitFor(() => expect(action.getAttribute("aria-current")).toBe("step"));
     }
-    await screen.findByText("No active orders.");
-    fireEvent.click(screen.getByRole("button", { name: "Completed orders" }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: /order-007.*Collected/ }),
-    );
+    fireEvent.click(screen.getByRole("link", { name: "Dashboard" }));
+    expect(await screen.findByRole("link", { name: /#.*Collected/ })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "collected" } });
+    fireEvent.click(await screen.findByRole("link", { name: new RegExp(order.id + ".*Collected") }));
     expect(screen.getByText("Pie")).toBeTruthy();
-    expect(
-      screen.queryByRole("button", { name: "Collected", exact: true }),
-    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Collected" }).disabled).toBe(true);
     expect(
       fetchOrders.mock.calls
         .filter(([, options]) => options.method === "PATCH")
@@ -209,18 +238,18 @@ describe("Protected route integration", () => {
     ).toEqual(["preparing", "ready_for_pickup", "collected"]);
   });
 
-  it("allows unauthenticated users to access the public home page", async () => {
+  it("allows unauthenticated users to access the landing page", async () => {
     const mock = createMockClient();
 
     renderApplication(mock.client, "/");
 
     expect(
-      await screen.findByText("Find food trucks and explore their menus."),
+      await screen.findByRole("link", { name: "Continue as Guest" }),
     ).toBeTruthy();
 
     expect(screen.getByTestId("current-path").textContent).toBe("/");
 
-    expect(screen.queryByText("You are logged in.")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
   });
 
   it("redirects unauthenticated users from a protected URL to login", async () => {
@@ -236,7 +265,7 @@ describe("Protected route integration", () => {
 
     expect(screen.getByTestId("current-path").textContent).toBe("/login");
 
-    expect(screen.queryByText("You are logged in.")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
   });
 
   it("allows authenticated users to access a protected URL", async () => {
@@ -246,11 +275,11 @@ describe("Protected route integration", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Welcome to ChowChurch",
+        name: "Profile",
       }),
     ).toBeTruthy();
 
-    expect(screen.getByText("customer@example.com")).toBeTruthy();
+    expect(screen.getByDisplayValue("customer@example.com")).toBeTruthy();
 
     expect(screen.getByTestId("current-path").textContent).toBe("/account");
   });
@@ -272,7 +301,7 @@ describe("Protected route integration", () => {
       "Checking your session…",
     );
 
-    expect(screen.queryByText("Welcome to ChowChurch")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
 
     expect(screen.queryByText("Log In")).toBeNull();
 
@@ -285,7 +314,7 @@ describe("Protected route integration", () => {
       });
     });
 
-    expect(await screen.findByText("Welcome to ChowChurch")).toBeTruthy();
+    expect(await screen.findByText("Profile")).toBeTruthy();
   });
 
   it("denies access when the existing session has expired", async () => {
@@ -303,7 +332,7 @@ describe("Protected route integration", () => {
 
     expect(screen.getByTestId("current-path").textContent).toBe("/login");
 
-    expect(screen.queryByText("You are logged in.")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
   });
 
   it("redirects authenticated users from login to their account", async () => {
@@ -313,7 +342,7 @@ describe("Protected route integration", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Welcome to ChowChurch",
+        name: "Profile",
       }),
     ).toBeTruthy();
 
@@ -325,7 +354,7 @@ describe("Protected route integration", () => {
 
     renderApplication(mock.client, "/account");
 
-    await screen.findByText("Welcome to ChowChurch");
+    await screen.findByText("Profile");
 
     await act(async () => {
       mock.emit("SIGNED_OUT", null);
@@ -339,8 +368,8 @@ describe("Protected route integration", () => {
 
     expect(screen.getByTestId("current-path").textContent).toBe("/login");
 
-    expect(screen.queryByText("Welcome to ChowChurch")).toBeNull();
+    expect(screen.queryByText("Profile")).toBeNull();
 
-    expect(screen.queryByText("customer@example.com")).toBeNull();
+    expect(screen.queryByDisplayValue("customer@example.com")).toBeNull();
   });
 });

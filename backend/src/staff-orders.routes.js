@@ -7,11 +7,17 @@ const router = Router();
 router.get("/:vendorId/orders", requireVendorOperator, async (req, res) => {
   const { client, vendorId } = req.vendorAccess;
   const list = req.query.list ?? "active";
-  if (list !== "active" && list !== "completed") {
-    return res.status(400).json({ message: "Choose either the active or completed order list" });
+  if (!["active", "completed", "dashboard"].includes(list)) {
+    return res.status(400).json({ message: "Choose the active, completed or dashboard order list" });
+  }
+  const { date } = req.query;
+  if (date !== undefined && (list !== "dashboard" || typeof date !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) ||
+      new Date(date).toISOString().slice(0, 10) !== date)) {
+    return res.status(400).json({ message: "Choose a valid dashboard date (YYYY-MM-DD)" });
   }
   try {
-    const orders = await listStaffOrders(client, vendorId, list);
+    const orders = await listStaffOrders(client, vendorId, list, req.query.history === "1", date);
     return res.json(orders);
   } catch {
     return res.status(503).json({ message: "Could not load staff orders" });

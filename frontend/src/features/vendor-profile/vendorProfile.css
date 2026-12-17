@@ -1,0 +1,338 @@
+
+.vendor-profile {
+  max-width: 1200px;
+  color: var(--chow-brown, #442913);
+}
+
+.vendor-profile h1 {
+  margin: 0 0 24px;
+  font-family: "Bagel Fat One", sans-serif;
+  font-size: 3rem;
+  color: var(--chow-red, #f84e37);
+}
+
+.vendor-profile h2 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+}
+
+.vendor-profile p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.vendor-profile__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+}
+
+.vendor-profile__column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.vendor-profile__field,
+.vendor-profile__location,
+.vendor-profile__image-panel {
+  background: #fff;
+  border-radius: 20px;
+  padding: 20px;
+}
+
+.vendor-profile__field label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.vendor-profile__field input,
+.vendor-profile__field textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.vendor-profile__field input:focus,
+.vendor-profile__field textarea:focus {
+  outline: 2px solid var(--chow-red, #f84e37);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.vendor-profile__field textarea {
+  min-height: 180px;
+  resize: vertical;
+}
+
+.vendor-profile__image-panel {
+  min-height: 240px;
+}
+
+.vendor-profile__image {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+
+.vendor-profile__hours-list {
+  display: grid;
+  gap: 8px;
+}
+
+.vendor-profile__hours-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: #fff;
+  border-radius: 16px;
+}
+
+.vendor-profile__hours-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vendor-profile__hours-header label {
+  font-weight: 600;
+}
+
+.vendor-profile__hours-header select,
+.vendor-profile__time-inputs input {
+  padding: 8px;
+  border: 1px solid #ded6c9;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.vendor-profile__time-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vendor-profile__time-inputs label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+}
+
+.vendor-profile__time-inputs input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.vendor-profile__hours select:focus,
+.vendor-profile__hours input:focus {
+  outline: 2px solid var(--chow-red, #f84e37);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1100px) {
+  .vendor-profile__time-inputs {
+    grid-template-columns: 1fr;
+  }
+}
+
+.vendor-profile__error {
+  color: #b42318;
+}
+
+@media (max-width: 900px) {
+  .vendor-profile__form {
+    grid-template-columns: 1fr;
+  }
+
+  .vendor-profile h1 {
+    font-size: 2.4rem;
+  }
+}
+
+
+.vendor-profile__image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+  border: 2px dashed #ded6c9;
+  border-radius: 12px;
+  color: #827365;
+}
+
+.vendor-profile__image-select {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--chow-red, #f84e37);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vendor-profile__file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.vendor-profile__image-panel:focus-within
+.vendor-profile__image-select {
+  outline: 2px solid var(--chow-brown, #442913);
+  outline-offset: 3px;
+}
+
+.vendor-profile__image-hint {
+  font-size: 0.85rem;
+  color: #827365;
+  margin-top: 8px !important;
+}
+
+.vendor-profile__image-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.vendor-profile__image-selection button {
+  border: none;
+  background: transparent;
+  color: var(--chow-brown, #442913);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.vendor-profile__field-error {
+  color: #b42318;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  margin-top: 8px !important;
+}
+
+.vendor-profile__field input[aria-invalid="true"],
+.vendor-profile__field textarea[aria-invalid="true"] {
+  outline: 1px solid #b42318;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* Read-only vendor location map */
+
+.vendor-profile__location {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.vendor-profile__map {
+  width: 100%;
+  height: 240px;
+  border-radius: 12px;
+  z-index: 0;
+}
+
+.vendor-profile__map-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  border: 2px dashed #ded6c9;
+  border-radius: 12px;
+  color: #827365;
+}
+
+.vendor-profile .vendor-profile__location-label {
+  margin-top: 12px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .vendor-profile__map {
+    height: 200px;
+  }
+}
+
+/* Profile form submission */
+
+fieldset.vendor-profile__form {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.vendor-profile__save-area {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.vendor-profile__save-button {
+  min-width: 140px;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 12px;
+  background: var(--chow-red, #f84e37);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vendor-profile__save-button:hover:not(:disabled) {
+  background: #c83b29;
+}
+
+.vendor-profile__save-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vendor-profile__save-button:focus-visible {
+  outline: 2px solid var(--chow-brown, #442913);
+  outline-offset: 3px;
+}
+
+.vendor-profile__save-success {
+  color: #237a45;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .vendor-profile__save-button {
+    width: 100%;
+  }
+}
+
+.vendor-profile__unsaved {
+  color: #966018;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
