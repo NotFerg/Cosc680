@@ -94,6 +94,28 @@ it("restores quantities after a refresh once authentication resolves and saves r
   expect(screen.getByText("Your order is empty.")).toBeTruthy();
 });
 
+it("keeps all items on cancel and clears the saved cart only after confirmation", async () => {
+  const prompt = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  menu = [coffee, { ...pie, item_no: 2 }];
+  const view = render(<Shop />);
+  const buttons = await screen.findAllByRole("button", { name: "+" });
+  for (const button of buttons) fireEvent.click(button);
+  openCart();
+
+  const clear = screen.getByRole("button", { name: "Clear cart" });
+  fireEvent.click(clear);
+  expect(prompt).toHaveBeenCalledOnce();
+  expect(screen.getByRole("heading", { name: "$12.00" })).toBeTruthy();
+
+  fireEvent.click(clear);
+  expect(screen.getByText("Your order is empty.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Clear cart" })).toBeNull();
+  view.unmount();
+  render(<Shop path="/cart" />);
+  expect(screen.getByText("Your order is empty.")).toBeTruthy();
+  expect(postOrder).not.toHaveBeenCalled();
+});
+
 it("does not restore someone else's cart or bring it back after logout", async () => {
   const first = await startOrder();
   first.unmount();
@@ -167,9 +189,11 @@ it("keeps a pending order locked if the customer refreshes before the server rep
   postOrder.mockReturnValueOnce(pending.promise);
   placeOrder();
   await waitFor(() => expect(postOrder).toHaveBeenCalledOnce());
+  expect(screen.getByRole("button", { name: "Clear cart" }).disabled).toBe(true);
   view.unmount();
   render(<Shop path="/cart" />);
   expect(screen.getByText("Order status unknown")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Clear cart" }).disabled).toBe(true);
   expect(screen.getByRole("button", { name: "Place order" }).disabled).toBe(true);
   await act(async () => {
     pending.resolve(Response.json({ orderId, status: "received" }, { status: 201 }));

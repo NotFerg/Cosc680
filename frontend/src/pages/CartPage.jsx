@@ -16,6 +16,7 @@ import CartItemRow from "../components/CartItemRow.jsx";
 export default function CartPage() {
   const {
     cart,
+    clearCart,
     updateCartQuantity,
     removeCartItem,
     isSubmitting,
@@ -71,6 +72,12 @@ export default function CartPage() {
     pricingError = true;
   }
 
+  function handleClearCart() {
+    if (window.confirm("Remove all items from your cart?")) {
+      clearCart();
+    }
+  }
+
   async function handlePlaceOrder() {
     if (
       isCartLocked ||
@@ -97,9 +104,17 @@ export default function CartPage() {
 
   return (
     <section>
-      <h2 className='bagel-fat-one-regular mb-3 px-2 py-2'>
-        Review your order
-      </h2>
+      <div className='d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 px-2 py-2'>
+        <h2 className='bagel-fat-one-regular mb-0'>Review your order</h2>
+        <button
+          type='button'
+          className='btn btn-outline-danger btn-sm'
+          disabled={isCartLocked}
+          onClick={handleClearCart}
+        >
+          Clear cart
+        </button>
+      </div>
       <ul className='list-group mb-3'>
         {cart.items.map((item) => (
           <CartItemRow
