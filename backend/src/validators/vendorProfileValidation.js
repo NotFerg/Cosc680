@@ -5,7 +5,10 @@ const ALLOWED_FIELDS = new Set([
   "description",
   "businessHours",
   "imagePath",
+  "location",
 ]);
+
+const ALLOWED_LOCATION_FIELDS = new Set(["latitude", "longitude", "label"]);
 
 const ALLOWED_HOURS_FIELDS = new Set([
   "dayOfWeek",
@@ -167,6 +170,29 @@ export function validateVendorProfileChanges(body, vendorId) {
     }
 
     changes.imagePath = body.imagePath;
+  }
+
+  if (Object.hasOwn(body, "location")) {
+    const location = body.location;
+    if (!isObject(location) || Object.keys(location).some((field) => !ALLOWED_LOCATION_FIELDS.has(field))) {
+      return invalid("Provide a valid location object.");
+    }
+
+    const { latitude, longitude } = location;
+    if (!Number.isFinite(latitude) || Math.abs(latitude) > 90) {
+      return invalid("Latitude must be a number between -90 and 90.");
+    }
+    if (!Number.isFinite(longitude) || Math.abs(longitude) > 180) {
+      return invalid("Longitude must be a number between -180 and 180.");
+    }
+
+    changes.location = { latitude, longitude };
+    if (Object.hasOwn(location, "label")) {
+      if (typeof location.label !== "string" || location.label.includes("\u0000")) {
+        return invalid("Location label must be valid text.");
+      }
+      changes.location.label = location.label.trim();
+    }
   }
 
   return {

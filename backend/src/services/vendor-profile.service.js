@@ -60,12 +60,20 @@ export async function getVendorProfile(client, vendorId) {
 }
 
 export function updateVendorProfile(client, vendorId, changes) {
-  return client.rpc("update_vendor_profile", {
+  const args = {
     p_vendor_id: vendorId,
     p_name: changes.name,
     p_cuisine: changes.cuisine,
     p_description: changes.description,
     p_business_hours: changes.businessHours,
     p_image_path: changes.imagePath ?? null,
-  }).retry(false);
+  };
+  if (changes.location) {
+    return client.rpc("update_vendor_profile_with_location", {
+      ...args,
+      p_location: changes.location,
+    }).retry(false);
+  }
+
+  return client.rpc("update_vendor_profile", args).retry(false);
 }
