@@ -73,18 +73,18 @@ function CurrentPath() {
   return <div data-testid="current-path">{useLocation().pathname}</div>;
 }
 
-async function renderMap(firstResponse) {
+async function renderMap(firstResponse, listedVendors = vendors) {
   vi.stubEnv("VITE_API_BASE_URL", "");
   const fetchMock = vi.fn(async (url) => {
     if (url === "/api/vendors/map") {
-      return Response.json(vendors.map(({ id, name, location, status }) => ({ id, name, location, status })));
+      return Response.json(listedVendors.map(({ id, name, location, status }) => ({ id, name, location, status })));
     }
-    const details = vendors.find(({ id }) => url === `/api/vendors/${id}`);
+    const details = listedVendors.find(({ id }) => url === `/api/vendors/${id}`);
     if (details) {
-      const { id, name, status } = details;
-      return Response.json({ id, name, status, estimatedWaitMinutes: null });
+      const { id, name, status, location } = details;
+      return Response.json({ id, name, status, location_label: location.label, estimatedWaitMinutes: null });
     }
-    const vendor = vendors.find(({ id }) => url === `/api/vendors/${id}/menu`);
+    const vendor = listedVendors.find(({ id }) => url === `/api/vendors/${id}/menu`);
     return vendor
       ? Response.json([{ item_no: 1, name: vendor.menuItem, price_nzd: 12 }])
       : new Response(null, { status: 404 });
@@ -183,4 +183,23 @@ it("preserves the Leaflet instance, centre, zoom and controls when retrying vend
   expect(screen.getByRole("button", { name: "Zoom in" })).toBe(zoomControl);
   expect(map.getCenter().equals(centre)).toBe(true);
   expect(map.getZoom()).toBe(14);
+});
+
+it("places the moved truck at its newly loaded coordinates and opens its vendor ID and saved label", async () => {
+  const setView = vi.spyOn(LeafletMap.prototype, "setView");
+  const moved = { ...vendors[0], location: { latitude: -43.519, longitude: 172.651, label: "New site" } };
+  await renderMap(undefined, [moved, vendors[1]]);
+  const marker = await screen.findByRole("button", { name: "Central Truck, Open" });
+  const leaflet = setView.mock.contexts[0];
+  let movedMarker;
+  leaflet.eachLayer(layer => {
+    if (layer.options.title === moved.name) movedMarker = layer;
+  });
+  expect(movedMarker.getLatLng().equals([moved.location.latitude, moved.location.longitude])).toBe(true);
+  fireEvent.click(marker);
+  const menu = screen.getByRole("link", { name: "View Menu" });
+  expect(menu.getAttribute("href")).toBe("/vendors/101/menu");
+  await act(async () => { fireEvent.click(menu); });
+  expect(await screen.findByText("New site")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: moved.menuItem })).toBeTruthy();
 });

@@ -18,6 +18,7 @@ export function createMenuRouter({ readVendorDetail = createVendorDetailReader()
   });
 
   router.get("/map", async (_req, res) => {
+    res.set("Cache-Control", "no-store");
     try {
       const vendors = await listVendorsForMap();
       return res.status(200).json(vendors);
