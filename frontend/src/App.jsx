@@ -126,3 +126,4 @@ export default function App() {
     </CartProvider>
   );
 }
+// Lorem Ipsum
