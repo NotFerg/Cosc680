@@ -9,6 +9,7 @@ import {
   AuthenticationError,
   signInWithEmail,
 } from "../services/authService.js";
+import AuthSubmitButton from "../components/AuthSubmitButton.jsx";
 
 export function LoginPage() {
   const { status, user } = useAuth();
@@ -93,13 +94,9 @@ export function LoginPage() {
             <Link to='/reset-password'>Forgot password?</Link>
           </p>
         </div>
-        <button
-          type='submit'
-          className='btn btn-lg chow-button auth__submit d-block mx-auto mt-3'
-          disabled={isSubmitting}
-        >
+        <AuthSubmitButton disabled={isSubmitting}>
           {isSubmitting ? "Logging in…" : "Log in"}
-        </button>
+        </AuthSubmitButton>
         <p role='status' className='auth__message text-center mt-3 mb-0'>
           {message}
         </p>

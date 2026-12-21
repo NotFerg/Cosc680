@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { useAuth } from "../../auth/AuthProvider.jsx";
@@ -6,6 +5,7 @@ import { supabase } from "../../lib/supabase.js";
 import { fetchVendorProfile } from "../../services/vendorProfileService.js";
 import VendorProfileForm from "./VendorProfileForm.jsx";
 import "./vendorProfile.css";
+import LogoutButton from "../../components/LogoutButton.jsx";
 
 function VendorProfileContent({ vendorId, userId, hasToken }) {
   const [profile, setProfile] = useState(null);
@@ -25,8 +25,7 @@ function VendorProfileContent({ vendorId, userId, hasToken }) {
           throw new Error("Authentication is required.");
         }
 
-        const { data, error: sessionError } =
-          await supabase.auth.getSession();
+        const { data, error: sessionError } = await supabase.auth.getSession();
 
         const session = data?.session;
 
@@ -51,9 +50,7 @@ function VendorProfileContent({ vendorId, userId, hasToken }) {
         }
       } catch (error) {
         if (!controller.signal.aborted) {
-          setError(
-            error.message || "Could not load the vendor profile.",
-          );
+          setError(error.message || "Could not load the vendor profile.");
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -68,13 +65,19 @@ function VendorProfileContent({ vendorId, userId, hasToken }) {
   }, [vendorId, userId, hasToken]);
 
   return (
-    <section className="vendor-profile">
-      <h1>Profile</h1>
+    <section className='vendor-profile'>
+      <div className='d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4'>
+        <h1 className='mb-0'>Profile</h1>
+
+        <div className='text-end'>
+          <LogoutButton className='px-4 py-2 rounded-4' />
+        </div>
+      </div>
 
       {loading ? (
-        <p role="status">Loading vendor profile...</p>
+        <p role='status'>Loading vendor profile...</p>
       ) : error ? (
-        <p role="alert" className="vendor-profile__error">
+        <p role='alert' className='vendor-profile__error'>
           {error}
         </p>
       ) : profile ? (

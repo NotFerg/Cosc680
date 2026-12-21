@@ -6,6 +6,7 @@ import {
   AuthenticationError,
   requestPassWordReset,
 } from "../services/authService.js";
+import AuthSubmitButton from "../components/AuthSubmitButton.jsx";
 export default function ResetPasswordPage() {
   const { status, isPasswordRecovery = false } = useAuth();
 
@@ -50,12 +51,7 @@ export default function ResetPasswordPage() {
 
   return (
     <div className='auth container py-3'>
-      <h1
-        className='text-center bagel-fat-one-regular'
-      >
-        Reset Password
-      </h1>
-
+      <h1 className='text-center bagel-fat-one-regular'>Reset Password</h1>
 
       <form onSubmit={handleSubmit}>
         <div className='row'>
@@ -83,13 +79,9 @@ export default function ResetPasswordPage() {
             )}
           </div>
         </div>
-        <button
-          type='submit'
-          className='btn btn-lg chow-button auth__submit d-block mx-auto mt-3'
-          disabled={isSubmitting || status === "loading"}
-        >
+        <AuthSubmitButton disabled={isSubmitting || status === "loading"}>
           {isPasswordRecovery ? "Reset Password" : "Send Reset Link"}
-        </button>
+        </AuthSubmitButton>
         <p role='status'>{message}</p>
       </form>
     </div>

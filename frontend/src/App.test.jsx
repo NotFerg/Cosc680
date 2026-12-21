@@ -18,10 +18,20 @@ import {
   signInWithEmail,
 } from "./services/authService.js";
 
-vi.mock("./lib/supabase.js", () => ({
-  supabase: null,
-}));
+// vi.mock("./lib/supabase.js", () => ({
+//   supabase: null,
+// }));
 
+vi.mock("./lib/supabase.js", () => ({
+  supabase: {
+    from: () => ({
+      select: async () => ({
+        data: [],
+        error: null,
+      }),
+    }),
+  },
+}));
 vi.mock("./services/authService.js", async (importOriginal) => {
   const actual = await importOriginal();
 

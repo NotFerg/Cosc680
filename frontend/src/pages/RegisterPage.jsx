@@ -9,6 +9,7 @@ import {
   AuthenticationError,
   signUpCustomer,
 } from "../services/authService.js";
+import AuthSubmitButton from "../components/AuthSubmitButton.jsx";
 
 export function RegisterPage() {
   const { status } = useAuth();
@@ -80,9 +81,7 @@ export function RegisterPage() {
   if (needsConfirmation) {
     return (
       <main className='auth container py-5'>
-        <h1 className='auth__title bagel-fat-one-regular'>
-          Check your email
-        </h1>
+        <h1 className='auth__title bagel-fat-one-regular'>Check your email</h1>
         <p>
           Follow the confirmation link to finish signing up. If you already have
           an account, you can log in.
@@ -178,13 +177,9 @@ export function RegisterPage() {
           {message}
         </p>
 
-        <button
-          type='submit'
-          className='btn btn-lg chow-button auth__submit d-block mx-auto mt-3'
-          disabled={isSubmitting}
-        >
+        <AuthSubmitButton disabled={isSubmitting}>
           {isSubmitting ? "Creating account…" : "Register"}
-        </button>
+        </AuthSubmitButton>
       </form>
 
       <p className='text-center mt-4'>

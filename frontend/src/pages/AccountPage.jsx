@@ -3,15 +3,12 @@ import { Link, useNavigate } from "react-router";
 
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { supabase } from "../lib/supabase.js";
-import {
-  AuthenticationError,
-  signOut,
-  updateProfile,
-} from "../services/authService.js";
+import { AuthenticationError, updateProfile } from "../services/authService.js";
 import {
   fetchOrderHistory,
   OrderHistoryError,
 } from "../services/orderService.js";
+import LogoutButton from "../components/LogoutButton.jsx";
 
 const dateFormatter = new Intl.DateTimeFormat("en-NZ", {
   day: "numeric",
@@ -118,17 +115,15 @@ function DetailsForm({ saved, email }) {
         inputMode='tel'
         required
         aria-invalid={status.field === "phone" || undefined}
-        aria-describedby={status.field === "phone" ? "details-message" : undefined}
+        aria-describedby={
+          status.field === "phone" ? "details-message" : undefined
+        }
       />
       <ProfileField id='email' label='Email' type='email' value={email} />
 
       {isDirty && (
         <div className='d-flex gap-2'>
-          <button
-            type='submit'
-            className='btn chow-button'
-            disabled={isSaving}
-          >
+          <button type='submit' className='btn chow-button' disabled={isSaving}>
             {isSaving ? "Saving…" : "Save changes"}
           </button>
           <button
@@ -230,9 +225,6 @@ export function AccountPage() {
   const { user, session } = useAuth();
   const navigate = useNavigate();
 
-  const [isSigningOut, setIsSigningOut] = useState(false);
-  const [message, setMessage] = useState("");
-
   const metadata = user?.user_metadata ?? {};
   const savedDetails = {
     ...splitName(metadata.display_name),
@@ -245,22 +237,6 @@ export function AccountPage() {
     const orderId = String(fields.get("orderId") ?? "").trim();
 
     if (orderId) navigate(`/orders/${encodeURIComponent(orderId)}`);
-  }
-
-  async function handleLogout() {
-    if (isSigningOut) return;
-
-    setMessage("");
-    setIsSigningOut(true);
-
-    try {
-      await signOut(supabase);
-    } catch {
-      const safeError = new AuthenticationError("SIGN_OUT_FAILED");
-      setMessage(safeError.message);
-    } finally {
-      setIsSigningOut(false);
-    }
   }
 
   return (
@@ -298,22 +274,7 @@ export function AccountPage() {
           </div>
         </form>
       </section>
-
-      <button
-        type='button'
-        className='btn chow-button mt-5'
-        onClick={handleLogout}
-        disabled={isSigningOut}
-      >
-        {isSigningOut ? "Logging out…" : "Log out"}
-      </button>
-
-      {message && (
-        <p role='alert' className='auth__message mt-3'>
-          {message}
-        </p>
-      )}
-
+      <LogoutButton className='mt-5' />
       <p>
         <Link to='/home'>Home</Link>
       </p>
