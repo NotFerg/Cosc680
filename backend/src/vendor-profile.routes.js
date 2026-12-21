@@ -16,6 +16,7 @@ const parseJson = json({ limit: "16kb" });
 const saveErrors = new Map([
   ["PT400", [400, "Check the vendor profile fields"]],
   ["PT403", [403, "Staff access to this vendor is required"]],
+  ["42501", [403, "Staff access to this vendor is required"]],
   ["23514", [400, "Vendor profile data violates validation rules"]],
 ]);
 
@@ -92,7 +93,7 @@ router.patch(
         }
       }
 
-      // Save profile and business hours atomically.
+      // Save profile, business hours and any location change atomically.
 
       const { data, error } = await updateVendorProfile(
         client,

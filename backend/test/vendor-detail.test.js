@@ -65,6 +65,9 @@ function request(path, { vendors = [vendor], status = "open", estimate, headers 
         assert.equal(url.searchParams.get("vendor_id"), "eq.101");
         assert.equal(url.searchParams.get("select"), "location_label");
         return Response.json([{ location_label: "328 Tuam St" }]);
+      case "vendor_business_hours":
+        assert.equal(url.searchParams.get("vendor_id"), "eq.101");
+        return Response.json([]);
       case "wait_estimates":
         assert.equal(url.searchParams.get("vendor_id"), "eq.101");
         assert.equal(url.searchParams.get("select"), "vendor_id,minutes,updated_at");
@@ -90,8 +93,8 @@ test("the public backend reads location and wait estimates with its anon key eve
   });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await response.json(), { ...vendor, status: "open", estimatedWaitMinutes: 12, location_label: "328 Tuam St" });
-  assert.deepEqual(tablesRead(), ["vendors", "vendor_status", "vendor_locations", "wait_estimates"]);
+  assert.deepEqual(await response.json(), { ...vendor, operatingHours: null, status: "open", estimatedWaitMinutes: 12, location_label: "328 Tuam St" });
+  assert.deepEqual(tablesRead(), ["vendors", "vendor_status", "vendor_locations", "wait_estimates", "vendor_business_hours"]);
   for (const { headers } of calls) {
     assert.equal(headers.get("apikey"), key);
     const token = headers.get("authorization").replace(/^Bearer /, "");
@@ -139,7 +142,7 @@ test("a status lookup failure leaves the published detail and an eligible estima
     status: Response.json({ code: "42501" }, { status: 403 }),
     estimate: row(12),
   });
-  assert.deepEqual(await response.json(), { ...vendor, status: null, estimatedWaitMinutes: 12, location_label: "328 Tuam St" });
+  assert.deepEqual(await response.json(), { ...vendor, operatingHours: null, status: null, estimatedWaitMinutes: 12, location_label: "328 Tuam St" });
 });
 
 const estimates = [
@@ -168,7 +171,7 @@ for (const [scenario, estimate, expected] of estimates) {
   test(`the opt-in fixture reader handles ${scenario} estimates independently`, async () => {
     const response = await request("/fixture/vendors/101", { estimate });
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { ...vendor, status: "open", estimatedWaitMinutes: expected, location_label: "328 Tuam St" });
+    assert.deepEqual(await response.json(), { ...vendor, operatingHours: null, status: "open", estimatedWaitMinutes: expected, location_label: "328 Tuam St" });
     assert.ok(tablesRead().includes("wait_estimates"));
   });
 }

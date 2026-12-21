@@ -123,6 +123,21 @@ function buildProfileChanges(form) {
   };
 }
 
+function locationFields(location) {
+  return {
+    latitude: location?.latitude?.toString() ?? "",
+    longitude: location?.longitude?.toString() ?? "",
+    label: location?.label ?? "",
+  };
+}
+
+function readCoordinate(value, limit) {
+  const text = value.trim();
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return null;
+  const coordinate = Number(text);
+  return Number.isFinite(coordinate) && Math.abs(coordinate) <= limit ? coordinate : null;
+}
+
 export default function VendorProfileForm({
   profile,
   userId,
@@ -132,6 +147,7 @@ export default function VendorProfileForm({
     initializeProfileForm(profile),
   );
 
+  const [locationDraft, setLocationDraft] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [imageError, setImageError] = useState("");
@@ -149,7 +165,23 @@ export default function VendorProfileForm({
 
   const currentChanges = buildProfileChanges(form);
 
+  const savedLocation = locationFields(profile.location);
+  const latitude = locationDraft && readCoordinate(locationDraft.latitude, 90);
+  const longitude = locationDraft && readCoordinate(locationDraft.longitude, 180);
+  const label = locationDraft?.label.trim();
+  const labelChanged = locationDraft !== null && label !== savedLocation.label.trim();
+  const coordinatesChanged = locationDraft !== null && (
+    (latitude ?? locationDraft.latitude.trim()) !== (profile.location?.latitude ?? "") ||
+    (longitude ?? locationDraft.longitude.trim()) !== (profile.location?.longitude ?? "")
+  );
+  const locationChanged = coordinatesChanged || labelChanged;
+  const invalidLocation = locationChanged && (latitude === null || longitude === null);
+  const locationPreview = locationDraft && latitude !== null && longitude !== null
+    ? { latitude, longitude, label: labelChanged ? label : savedLocation.label }
+    : profile.location;
+
   const isDirty =
+    locationChanged ||
     selectedImage !== null ||
     JSON.stringify(currentChanges) !==
       JSON.stringify(originalChanges);
@@ -179,6 +211,28 @@ export default function VendorProfileForm({
       ...previous,
       [name]: value,
     }));
+  }
+
+  function handleLocationChange(event) {
+    const { name, value } = event.target;
+    clearSaveFeedback();
+    setLocationDraft((previous) => ({ ...previous, [name]: value }));
+  }
+
+  function handleLocationSelection({ lat, lng }) {
+    if (saveLock.current || reloadRequired) return;
+
+    clearSaveFeedback();
+    setLocationDraft((previous) => ({
+      ...previous,
+      latitude: lat.toFixed(5),
+      longitude: lng.toFixed(5),
+    }));
+  }
+
+  function handleCancelLocation() {
+    if (locationChanged) clearSaveFeedback();
+    setLocationDraft(null);
   }
 
   function handleHoursChange(dayOfWeek, field, value) {
@@ -251,6 +305,7 @@ export default function VendorProfileForm({
 
     if (
       Object.keys(validateProfileForm(form)).length > 0 ||
+      invalidLocation ||
       imageError
     ) {
       setSaveMessage("");
@@ -274,6 +329,10 @@ export default function VendorProfileForm({
       // Convert form data to the API request format.
 
       const changes = buildProfileChanges(form);
+      if (locationChanged) {
+        changes.location = { latitude, longitude };
+        if (labelChanged) changes.location.label = label;
+      }
 
       // Upload a new image only when one has been selected.
 
@@ -315,6 +374,7 @@ export default function VendorProfileForm({
       setForm(initializeProfileForm(updatedProfile));
 
       onProfileSaved(updatedProfile);
+      setLocationDraft(null);
 
       setSelectedImage(null);
       setImageError("");
@@ -429,12 +489,71 @@ export default function VendorProfileForm({
         <div className="vendor-profile__location">
           <h2>Location</h2>
 
-          <VendorLocationMap location={profile.location} />
+          {locationDraft && (
+            <p className="mb-2">Click or tap the map, or enter coordinates below.</p>
+          )}
+          <VendorLocationMap
+            location={locationPreview}
+            onSelect={locationDraft ? handleLocationSelection : undefined}
+          />
 
-          {profile.location?.label && (
-            <p className="vendor-profile__location-label">
-              {profile.location.label}
-            </p>
+          {locationPreview?.label && (
+            <p className="vendor-profile__location-label">{locationPreview.label}</p>
+          )}
+
+          {locationDraft ? (
+            <>
+              <div className="vendor-profile__field">
+                <label htmlFor="vendor-latitude">Latitude</label>
+                <input
+                  id="vendor-latitude"
+                  name="latitude"
+                  type="text"
+                  value={locationDraft.latitude}
+                  onChange={handleLocationChange}
+                  aria-invalid={invalidLocation && latitude === null}
+                  aria-describedby={invalidLocation ? "vendor-location-error" : undefined}
+                />
+              </div>
+              <div className="vendor-profile__field">
+                <label htmlFor="vendor-longitude">Longitude</label>
+                <input
+                  id="vendor-longitude"
+                  name="longitude"
+                  type="text"
+                  value={locationDraft.longitude}
+                  onChange={handleLocationChange}
+                  aria-invalid={invalidLocation && longitude === null}
+                  aria-describedby={invalidLocation ? "vendor-location-error" : undefined}
+                />
+              </div>
+              <div className="vendor-profile__field">
+                <label htmlFor="vendor-location-label">Location label (optional)</label>
+                <input
+                  id="vendor-location-label"
+                  name="label"
+                  type="text"
+                  value={locationDraft.label}
+                  onChange={handleLocationChange}
+                />
+              </div>
+              {invalidLocation && (
+                <p id="vendor-location-error" role="alert" className="vendor-profile__field-error">
+                  Enter a latitude between -90 and 90 and a longitude between -180 and 180.
+                </p>
+              )}
+              <button type="button" className="btn btn-outline-secondary" onClick={handleCancelLocation}>
+                Cancel location edit
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={() => setLocationDraft(savedLocation)}
+            >
+              {profile.location ? "Edit location" : "Set location"}
+            </button>
           )}
         </div>
       </div>
@@ -636,6 +755,7 @@ export default function VendorProfileForm({
           saving ||
           reloadRequired ||
           Boolean(imageError) ||
+          invalidLocation ||
           Object.keys(errors).length > 0
         }
       >
