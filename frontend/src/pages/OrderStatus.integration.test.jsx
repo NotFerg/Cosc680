@@ -116,7 +116,9 @@ it("shows only reached stages and marks the current step on refresh and remount"
     expect(steps).toHaveLength(index + 1);
     steps.forEach((step, position) => {
       expect(within(step).getByText(stages[position])).toBeTruthy();
-      expect(step.getAttribute("aria-current")).toBe(position === index ? "step" : null);
+      expect(step.getAttribute("aria-current")).toBe(
+        position === index ? "step" : null,
+      );
     });
   }
   expect(fetchOrders).toHaveBeenCalledTimes(4);
@@ -132,10 +134,14 @@ it("shows Auckland times only for reached stages, even if later timestamps exist
     ready_for_pickup: "2026-12-12T09:50:59.661475Z",
     collected: "2026-12-12T09:55:59.661475Z",
   };
-  const response = (status) => Response.json({ orderId: firstOrder, status, timestamps });
-  renderStatus(vi.fn()
-    .mockResolvedValueOnce(response("received"))
-    .mockResolvedValueOnce(response("collected")));
+  const response = (status) =>
+    Response.json({ orderId: firstOrder, status, timestamps });
+  renderStatus(
+    vi
+      .fn()
+      .mockResolvedValueOnce(response("received"))
+      .mockResolvedValueOnce(response("collected")),
+  );
 
   await screen.findByText("Received");
   const firstStep = within(screen.getByRole("status")).getByRole("listitem");
@@ -144,7 +150,12 @@ it("shows Auckland times only for reached stages, even if later timestamps exist
   fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
   await screen.findByText("Collected");
   const steps = within(screen.getByRole("status")).getAllByRole("listitem");
-  const expectedTimes = [/^10:16 pm$/i, /^10:40 pm$/i, /^10:50 pm$/i, /^10:55 pm$/i];
+  const expectedTimes = [
+    /^10:16 pm$/i,
+    /^10:40 pm$/i,
+    /^10:50 pm$/i,
+    /^10:55 pm$/i,
+  ];
   expect(steps).toHaveLength(expectedTimes.length);
   steps.forEach((step, index) => {
     expect(within(step).getByText(expectedTimes[index])).toBeTruthy();
@@ -181,24 +192,28 @@ it.each([
     "wrong order ID",
     () => Promise.resolve(statusResponse(secondOrder, "collected")),
   ],
-])(
-  "clears the previous status on %s failure and can recover",
-  async (_reason, failure) => {
-    const fetchOrders = vi
-      .fn()
-      .mockResolvedValueOnce(statusResponse(firstOrder, "received"))
-      .mockImplementationOnce(failure)
-      .mockResolvedValueOnce(statusResponse(firstOrder, "preparing"));
-    renderStatus(fetchOrders);
-    await screen.findByText("Received");
-    fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
-    expect((await screen.findByRole("alert")).textContent).toBe(message);
+])("handles %s failure and can recover", async (reason, failure) => {
+  const fetchOrders = vi
+    .fn()
+    .mockResolvedValueOnce(statusResponse(firstOrder, "received"))
+    .mockImplementationOnce(failure)
+    .mockResolvedValueOnce(statusResponse(firstOrder, "preparing"));
+  renderStatus(fetchOrders);
+  await screen.findByText("Received");
+  fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
+  const alert = await screen.findByRole("alert");
+
+  if (reason === "network" || reason === "HTTP") {
+    expect(alert.textContent).toMatch(/outdated/i);
+    expect(screen.getByText("Received")).toBeTruthy();
+  } else {
+    expect(alert.textContent).toBe(message);
     expect(screen.queryByText("Received")).toBeNull();
-    expect(screen.queryByText("Collected")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
-    expect(await screen.findByText("Preparing")).toBeTruthy();
-  },
-);
+  }
+  expect(screen.queryByText("Collected")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
+  expect(await screen.findByText("Preparing")).toBeTruthy();
+});
 
 it("times out after ten seconds, aborts the request, and ignores a late response after recovery", async () => {
   vi.useFakeTimers();
@@ -206,7 +221,8 @@ it("times out after ten seconds, aborts the request, and ignores a late response
   const fetchOrders = vi
     .fn()
     .mockReturnValueOnce(pending.promise)
-    .mockResolvedValueOnce(statusResponse(firstOrder, "preparing"));
+    .mockResolvedValueOnce(statusResponse(firstOrder, "preparing"))
+    .mockResolvedValueOnce(statusResponse(firstOrder, "ready_for_pickup"));
   await act(async () => renderStatus(fetchOrders));
   const signal = fetchOrders.mock.calls[0][1].signal;
   await act(() => vi.advanceTimersByTimeAsync(9999));
@@ -221,10 +237,17 @@ it("times out after ten seconds, aborts the request, and ignores a late response
   await act(async () =>
     pending.resolve(statusResponse(firstOrder, "collected")),
   );
-  await act(() => vi.advanceTimersByTimeAsync(10000));
+  await act(() => vi.advanceTimersByTimeAsync(9999));
+
   expect(screen.getByText("Preparing")).toBeTruthy();
   expect(screen.queryByText("Collected")).toBeNull();
   expect(fetchOrders.mock.calls[1][1].signal.aborted).toBe(false);
+
+  // Automatic refresh occurs after 10 seconds
+  await act(() => vi.advanceTimersByTimeAsync(1));
+
+  expect(fetchOrders).toHaveBeenCalledTimes(3);
+  expect(screen.getByText("Ready for Pickup")).toBeTruthy();
 });
 
 it("cancels on order ID, token and identity changes and disregards stale results", async () => {
