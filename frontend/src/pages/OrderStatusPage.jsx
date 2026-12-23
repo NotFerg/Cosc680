@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import OrderTimeline from "../components/OrderTimeline.jsx";
+import useAutoRefresh from "../hooks/useAutoRefresh.js";
 
 const statusLabels = new Map([
   ["received", "Received"],
@@ -12,6 +13,7 @@ const statusLabels = new Map([
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 
+const refreshIntervalMs = 10_000;
 const requestTimeoutMs = 10_000;
 const unavailableMessage =
   "We couldn't load the order status. Please try again.";
@@ -32,19 +34,37 @@ export function OrderStatusPage() {
 function OrderDetails({ orderId, token }) {
   const [attempt, setAttempt] = useState(0);
   const [responseState, setResponseState] = useState(null);
-  const result =
-    responseState?.token === token && responseState?.attempt === attempt
-      ? responseState.result
-      : null;
+  //Display information belonging to current session
+  const result = responseState?.token === token ? responseState.result : null;
+  // Check if request is underway
+  const isLoading = result === null || responseState.attempt !== attempt;
 
   useEffect(() => {
     const controller = new AbortController();
-    setResponseState(null);
 
-    const show = (result) => setResponseState({ token, attempt, result });
+    function show(result) {
+      setResponseState((previous) => {
+        //Retain info from same session
+        const last = previous?.token === token ? previous.result : null;
+
+        // Keep previous order if a temporary refresh fails
+        if (result.retryable && last?.label) {
+          return {
+            token,
+            attempt,
+            result: {
+              ...last,
+              error: "Couldn't refresh. Status may be outdated",
+            },
+          };
+        }
+        //Otherwise display the latest response
+        return { token, attempt, result };
+      });
+    }
     const timeout = setTimeout(() => {
       controller.abort();
-      show({ error: unavailableMessage });
+      show({ error: unavailableMessage, retryable: true });
     }, requestTimeoutMs);
 
     async function load() {
@@ -72,7 +92,10 @@ function OrderDetails({ orderId, token }) {
           const order = await response.json();
           const label = statusLabels.get(order.status);
           if (!label || order.orderId !== orderId.toLowerCase()) {
-            throw new Error("Unexpected order status response");
+            if (!controller.signal.aborted) {
+              show({ error: unavailableMessage });
+            }
+            return;
           }
 
           next = {
@@ -86,7 +109,8 @@ function OrderDetails({ orderId, token }) {
 
         if (!controller.signal.aborted) show(next);
       } catch {
-        if (!controller.signal.aborted) show({ error: unavailableMessage });
+        if (!controller.signal.aborted)
+          show({ error: unavailableMessage, retryable: true });
       } finally {
         clearTimeout(timeout);
       }
@@ -99,9 +123,17 @@ function OrderDetails({ orderId, token }) {
     };
   }, [orderId, token, attempt]);
 
-  function refresh() {
+  //keeping refresh function stable between functions
+  const refresh = useCallback(() => {
     setAttempt((previous) => previous + 1);
-  }
+  }, []);
+
+  //Stop refresh on completed orders
+  const shouldPoll = result?.status
+    ? result.status !== "collected"
+    : result?.retryable === true;
+
+  useAutoRefresh(refresh, refreshIntervalMs, !isLoading && shouldPoll);
 
   return (
     <div className='container pt-5 px-4 d-flex flex-column order-status'>
@@ -147,7 +179,7 @@ function OrderDetails({ orderId, token }) {
         className='btn chow-button'
         type='button'
         onClick={refresh}
-        disabled={result === null}
+        disabled={isLoading}
       >
         Refresh status
       </button>
