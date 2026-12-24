@@ -1,24 +1,28 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FoodTruckMap } from "./FoodTruckMap.jsx";
 import { FoodTruckMarkers } from "./FoodTruckMarkers.jsx";
 import { foodTruckStatusLegend } from "./foodTruckStatuses.js";
 import { fetchVendorMap } from "../services/vendorMapService.js";
 import "../layouts/map.css";
+import useAutoRefresh from "../hooks/useAutoRefresh.js";
 
 const requestTimeoutMs = 10_000;
+const refreshIntervalMs = 30_000;
 const requestMessages = {
   loading: "Loading food trucks…",
   empty: "No food truck locations are available right now.",
   error: "Could not load food truck locations.",
+  stale: "Could not refresh. Food truck information may be outdated.",
 };
 
 // Home uses both props for vendor card and highlight the exact match
 // Map default prop shows pin for every matching vendor
 export function FoodTruckExplorer({ renderBeforeMap, preferExactPin = false }) {
-  const [{ attempt, status, vendors }, setRequest] = useState({
+  const [{ attempt, status, vendors, pending }, setRequest] = useState({
     attempt: 0,
     status: "loading",
     vendors: [],
+    pending: true,
   });
   const feedback = useRef(null);
   const [query, setQuery] = useState("");
@@ -44,9 +48,17 @@ export function FoodTruckExplorer({ renderBeforeMap, preferExactPin = false }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    // Keep existing vendors if a background refresh fails
+    function showFailure() {
+      setRequest((current) => ({
+        ...current,
+        pending: false,
+        status: current.status === "loading" ? "error" : "stale",
+      }));
+    }
     const timeout = setTimeout(() => {
       controller.abort();
-      setRequest({ attempt, status: "error", vendors: [] });
+      showFailure();
     }, requestTimeoutMs);
 
     async function loadVendors() {
@@ -55,13 +67,14 @@ export function FoodTruckExplorer({ renderBeforeMap, preferExactPin = false }) {
         if (!controller.signal.aborted) {
           setRequest({
             attempt,
+            pending: false,
             status: vendors.length > 0 ? "success" : "empty",
             vendors,
           });
         }
       } catch {
         if (!controller.signal.aborted) {
-          setRequest({ attempt, status: "error", vendors: [] });
+          showFailure();
         }
       } finally {
         clearTimeout(timeout);
@@ -75,13 +88,29 @@ export function FoodTruckExplorer({ renderBeforeMap, preferExactPin = false }) {
     };
   }, [attempt]);
 
+  const refresh = useCallback(() => {
+    setRequest((current) => {
+      // Prevent overlapping requests
+      if (current.pending) return current;
+
+      return {
+        ...current,
+        attempt: current.attempt + 1,
+        pending: true,
+
+        // Only show loading when retrying an initial failure
+        status: current.status === "error" ? "loading" : current.status,
+      };
+    });
+  }, []);
+
+  // Automatically refresh every 30 seconds
+  useAutoRefresh(refresh, refreshIntervalMs, !pending);
+
+  // Allow customers to manually retry
   function retry() {
     feedback.current.focus();
-    setRequest((current) =>
-      current.status === "error"
-        ? { attempt: current.attempt + 1, status: "loading", vendors: [] }
-        : current,
-    );
+    refresh();
   }
 
   return (
@@ -125,8 +154,13 @@ export function FoodTruckExplorer({ renderBeforeMap, preferExactPin = false }) {
           <span className='visually-hidden'>Food truck locations loaded.</span>
         )}
       </div>
-      {status === "error" && (
-        <button type='button' className='map_btn' onClick={retry}>
+      {(status === "error" || status === "stale") && (
+        <button
+          type='button'
+          className='map_btn'
+          onClick={retry}
+          disabled={pending}
+        >
           Try again
         </button>
       )}
