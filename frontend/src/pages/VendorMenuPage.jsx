@@ -6,9 +6,12 @@ import {
   fetchVendorMenu,
   VendorUnavailableError,
 } from "../services/menuService";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import useAutoRefresh from "../hooks/useAutoRefresh.js";
 import { useParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider.jsx";
+
+const refreshIntervalMs = 30_000;
 
 export default function VendorMenuPage() {
   const { vendorId } = useParams();
@@ -27,6 +30,9 @@ function VendorMenu({ vendorId }) {
     isCartLocked,
     isSubmitting,
   } = useCart();
+  const [attempt, setAttempt] = useState(0);
+  const [pending, setPending] = useState(true);
+  const [stale, setStale] = useState(false);
 
   const isSameVendor =
     cart.vendorId === null || cart.vendorId === Number(vendorId);
@@ -44,41 +50,92 @@ function VendorMenu({ vendorId }) {
     return cartItem?.quantity ?? 0;
   }
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
+  // Trigger another request for vendor details
+  const refresh = useCallback(() => {
+    setPending(true);
+    setAttempt((value) => value + 1);
+  }, []);
 
-    function handleFailure(error, showMessage) {
-      if (signal.aborted) return;
-      if (error instanceof VendorUnavailableError) {
-        setUnavailable(true);
-        controller.abort();
-        return;
+  // Refresh only when no request is underway
+  useAutoRefresh(refresh, refreshIntervalMs, !pending && !unavailable);
+
+  // Automatically refresh vendor information
+  useEffect(() => {
+    if (unavailable) return;
+
+    const controller = new AbortController();
+
+    // Cancel on navigation or after 10 seconds
+    const signal = AbortSignal.any([
+      controller.signal,
+      AbortSignal.timeout(10_000),
+    ]);
+
+    async function loadDetails() {
+      try {
+        const vendor = await fetchVendorDetails(vendorId, signal);
+
+        if (controller.signal.aborted) return;
+
+        // The backend can return a missing operating status
+        const missingStatus = attempt > 0 && vendor.status == null;
+
+        // Retain previous details if the latest status is missing
+        setDetails((last) => (missingStatus && last?.status ? last : vendor));
+
+        setStale(missingStatus);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        // Stop refreshing if the vendor no longer exists
+        if (error instanceof VendorUnavailableError) {
+          setUnavailable(true);
+          return;
+        }
+
+        // Keep previously loaded information
+        setDetails((last) => last ?? null);
+        setStale(true);
+      } finally {
+        if (!controller.signal.aborted) {
+          setPending(false);
+        }
       }
-      showMessage();
     }
 
-    fetchVendorDetails(vendorId, signal)
-      .then((vendor) => {
-        if (signal.aborted) return;
-        setDetails(vendor);
-      })
-      .catch((error) => handleFailure(error, () => setDetails(null)));
+    loadDetails();
+
+    return () => controller.abort();
+  }, [vendorId, attempt, unavailable]);
+
+  // Fetch menu items when opening a vendor
+  useEffect(() => {
+    if (unavailable) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
 
     fetchVendorMenu(vendorId, signal)
       .then((menu) => {
         if (signal.aborted) return;
+
         setItems(menu);
         setMenuMessage(menu.length === 0 ? "No menu items yet." : "");
       })
-      .catch((error) =>
-        handleFailure(error, () =>
-          setMenuMessage("Could not load this menu. Please try again."),
-        ),
-      );
+      .catch((error) => {
+        if (signal.aborted) return;
 
+        if (error instanceof VendorUnavailableError) {
+          setUnavailable(true);
+          return;
+        }
+
+        setMenuMessage("Could not load this menu. Please try again.");
+      });
+
+    // Cancel request when leaving the page
     return () => controller.abort();
-  }, [vendorId]);
+  }, [vendorId, unavailable]);
 
   if (unavailable) {
     return (
@@ -127,6 +184,11 @@ function VendorMenu({ vendorId }) {
           <>
             {details === null && (
               <p role='status'>Could not load vendor details.</p>
+            )}
+            {details && stale && (
+              <p role='alert' className='text-danger'>
+                Vendor information may be outdated. Retrying automatically.
+              </p>
             )}
             <p className='mb-2 albert-sans-400'>
               {getFoodTruckStatus(details?.status).label}
