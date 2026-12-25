@@ -170,14 +170,15 @@ export async function listVendorsForMap() {
 export async function listVendors() {
   const query = supabase
     .from("vendors")
-    .select("id,name,image_path")
+    .select("id,name,image_path,vendor_status(status)")
     .eq("is_published", true);
   const { data, error } = await query;
   if (error) {
     throw error;
   }
-  return data.map((vendor) => ({
+  return data.map(({ vendor_status, ...vendor }) => ({
     ...vendor,
+    status: normalizeVendorStatus(vendor_status?.status),
     imageUrl: vendor.image_path
       ? supabase.storage.from("vendor-images").getPublicUrl(vendor.image_path)
           .data.publicUrl

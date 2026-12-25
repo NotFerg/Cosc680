@@ -41,7 +41,7 @@ export default function VendorsPage() {
         <ul className='list-unstyled'>
           {vendors.map((vendor) => (
             <li key={vendor.id} className='mb-3'>
-              <VendorCard vendor={vendor} />
+              <VendorCard vendor={vendor} showStatus />
             </li>
           ))}
         </ul>

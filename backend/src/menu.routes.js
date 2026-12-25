@@ -1,11 +1,19 @@
 import { getVendorMenu } from "./services/menu.service.js";
-import { createVendorDetailReader, listVendors, listVendor, listVendorsForMap } from "./services/vendor.service.js";
+import {
+  createVendorDetailReader,
+  listVendors,
+  listVendor,
+  listVendorsForMap,
+} from "./services/vendor.service.js";
 import { Router } from "express";
-export function createMenuRouter({ readVendorDetail = createVendorDetailReader() } = {}) {
+export function createMenuRouter({
+  readVendorDetail = createVendorDetailReader(),
+} = {}) {
   const router = Router();
 
   //Returns list of all vendors
   router.get("/", async (req, res) => {
+    res.set("Cache-Control", "no-store");
     try {
       const response = await listVendors();
       res.status(200).json(response);
@@ -24,7 +32,9 @@ export function createMenuRouter({ readVendorDetail = createVendorDetailReader()
       return res.status(200).json(vendors);
     } catch (error) {
       console.error("Failed to load vendor map data", { code: error?.code });
-      return res.status(500).json({ message: "Could not load vendor map data" });
+      return res
+        .status(500)
+        .json({ message: "Could not load vendor map data" });
     }
   });
 
@@ -43,7 +53,10 @@ export function createMenuRouter({ readVendorDetail = createVendorDetailReader()
           res.status(200).json(vendor);
         }
       } catch (e) {
-        console.error("Failed to load vendor details", { vendorId, code: e?.code });
+        console.error("Failed to load vendor details", {
+          vendorId,
+          code: e?.code,
+        });
         res
           .status(500)
           .json({ message: "Could not load the vendor information" });

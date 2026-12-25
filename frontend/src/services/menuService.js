@@ -44,15 +44,25 @@ export async function fetchVendorMenu(vendorId, signal) {
   return menu;
 }
 
-export async function fetchVendors() {
-  const response = await fetch(vendorsUrl());
+export async function fetchVendors(signal) {
+  const response = await fetch(vendorsUrl(), {
+    signal,
+    cache: "no-store",
+  });
+
   if (!response.ok) {
     throw new Error(
       `Could not load vendor information (HTTP ${response.status}).`,
     );
   }
 
-  return response.json();
+  const vendors = await response.json();
+
+  if (!Array.isArray(vendors)) {
+    throw new Error("Invalid vendor list.");
+  }
+
+  return vendors;
 }
 
 export async function checkCart(cart) {
