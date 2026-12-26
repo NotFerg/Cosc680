@@ -95,8 +95,13 @@ afterEach(() => {
 describe("the public food truck map", () => {
   it("lets guests reach the map through the public home page", async () => {
     // Home loads both the vendor directory and the map when the guest arrives.
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
-    vi.stubGlobal("navigator", { geolocation: { getCurrentPosition: vi.fn() } });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json([])),
+    );
+    vi.stubGlobal("navigator", {
+      geolocation: { getCurrentPosition: vi.fn() },
+    });
     render(
       <MemoryRouter>
         <AuthProvider client={null}>
@@ -108,9 +113,15 @@ describe("the public food truck map", () => {
     expect(guest.getAttribute("href")).toBe("/home");
     fireEvent.click(guest);
     expect(await screen.findByRole("heading", { name: "Home" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Home" }).getAttribute("href")).toBe("/home");
-    expect(screen.getByRole("link", { name: "View map" }).getAttribute("href")).toBe("/map");
-    expect(screen.getByRole("link", { name: "Browse vendors" }).getAttribute("href")).toBe("/vendors");
+    expect(
+      screen.getByRole("link", { name: "Home" }).getAttribute("href"),
+    ).toBe("/home");
+    expect(
+      screen.getByRole("link", { name: "View map" }).getAttribute("href"),
+    ).toBe("/map");
+    expect(
+      screen.getByRole("link", { name: "Browse vendors" }).getAttribute("href"),
+    ).toBe("/vendors");
     expect(screen.queryByRole("link", { name: /Cart/ })).toBeNull();
     await screen.findByText("No food truck locations are available right now.");
   });
@@ -335,4 +346,43 @@ describe("the public food truck map", () => {
     expect(signal.aborted).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
   });
+});
+
+it("keeps pins on a failed refresh and recovers automatically", async () => {
+  vi.useFakeTimers();
+
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(vendors))
+    .mockRejectedValueOnce(new Error("Offline"))
+    .mockResolvedValueOnce(Response.json([vendors[1]]));
+
+  vi.stubGlobal("fetch", request);
+
+  // Initially display both vendors
+  await act(async () => {
+    renderMap(<MapPage />);
+  });
+
+  expect(mapMarkers()).toHaveLength(2);
+
+  // First automatic refresh fails
+  await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+  // Previously loaded pins should remain
+  expect(mapMarkers()).toHaveLength(2);
+
+  // Warn the customer
+  expect(screen.getByRole("status").textContent).toMatch(/outdated/i);
+
+  // Next automatic refresh succeeds
+  await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+  // Only Harbour Truck remains
+  expect(mapMarkers()).toHaveLength(1);
+
+  expect(screen.getByRole("img", { name: "Harbour Truck" })).toBeTruthy();
+
+  // Outdated information warning disappears
+  expect(screen.getByRole("status").textContent).not.toMatch(/outdated/i);
 });

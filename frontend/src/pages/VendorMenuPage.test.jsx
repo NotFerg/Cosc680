@@ -13,7 +13,12 @@ import { AuthProvider } from "../auth/AuthProvider.jsx";
 import { CartProvider } from "../cart/CartProvider.jsx";
 import VendorMenuPage from "./VendorMenuPage.jsx";
 
-const central = { id: 101, name: "Central Truck", status: "open", location_label: "328 Tuam St" };
+const central = {
+  id: 101,
+  name: "Central Truck",
+  status: "open",
+  location_label: "328 Tuam St",
+};
 const harbour = {
   id: 102,
   name: "Harbour Truck",
@@ -53,6 +58,7 @@ function renderPublicMenu(respond) {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -198,4 +204,70 @@ it("aborts pending requests and ignores old menu and not-found responses after n
   expect(
     screen.queryByRole("heading", { name: "Vendor unavailable" }),
   ).toBeNull();
+});
+
+it("refreshes the vendor status after 30 seconds and loads the menu once", async () => {
+  vi.useFakeTimers();
+
+  // Vendor is initially open, then closes
+  const details = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(central))
+    .mockResolvedValueOnce(Response.json({ ...central, status: "closed" }));
+
+  const menu = vi.fn(() => Response.json(centralMenu));
+
+  // Simulate separate menu and vendor detail requests
+  await act(async () => {
+    renderPublicMenu((_id, kind) => (kind === "menu" ? menu() : details()));
+  });
+
+  expect(screen.getByText("Open")).toBeTruthy();
+
+  // No refresh before 30 seconds
+  await act(() => vi.advanceTimersByTimeAsync(29_999));
+
+  expect(details).toHaveBeenCalledTimes(1);
+
+  // Trigger automatic refresh
+  await act(() => vi.advanceTimersByTimeAsync(1));
+
+  expect(details).toHaveBeenCalledTimes(2);
+  expect(screen.getByText("Closed")).toBeTruthy();
+
+  // Menu items should only be fetched once
+  expect(menu).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the last status and menu during an outage, then recovers", async () => {
+  vi.useFakeTimers();
+
+  const details = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(central))
+    .mockRejectedValueOnce(new Error("Offline"))
+    .mockResolvedValueOnce(Response.json({ ...central, status: "sold_out" }));
+
+  await act(async () => {
+    renderPublicMenu((_id, kind) =>
+      kind === "menu" ? Response.json(centralMenu) : details(),
+    );
+  });
+
+  // First automatic refresh fails
+  await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+  // Keep previously loaded information
+  expect(screen.getByText("Open")).toBeTruthy();
+  expect(screen.getByText("Central pizza")).toBeTruthy();
+
+  // Warn the customer
+  expect(screen.getByRole("alert").textContent).toMatch(/outdated/i);
+
+  // Next automatic refresh succeeds
+  await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+  // Update status and remove warning
+  expect(screen.getByText("Sold Out")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
 });

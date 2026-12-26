@@ -180,6 +180,122 @@ describe("Protected route integration", () => {
     }
   });
 
+  it("shows a new order automatically after 10 seconds", async () => {
+    vi.useFakeTimers();
+
+    try {
+      // Keep the dashboard and order on the same Auckland date
+      vi.setSystemTime(new Date("2026-12-15T00:00:00Z"));
+
+      const order = {
+        id: "order-a",
+        status: "received",
+        receivedAt: new Date().toISOString(),
+        totalCents: 1200,
+        currency: "NZD",
+      };
+
+      // Initially empty, then a customer places an order
+      const fetchOrders = vi
+        .fn()
+        .mockResolvedValueOnce(Response.json([]))
+        .mockResolvedValueOnce(Response.json([order]));
+
+      vi.stubGlobal("fetch", fetchOrders);
+
+      // Simulate an authenticated operator opening the dashboard
+      const { client } = createMockClient(createSession());
+
+      await act(async () => {
+        renderApplication(client, "/vendors/17/dashboard");
+      });
+
+      // No refresh before 10 seconds
+      await act(() => vi.advanceTimersByTimeAsync(9_999));
+
+      expect(fetchOrders).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText("#order-a")).toBeNull();
+
+      // Automatic refresh at 10 seconds
+      await act(() => vi.advanceTimersByTimeAsync(1));
+
+      expect(fetchOrders).toHaveBeenCalledTimes(2);
+
+      // Verify the new order appears automatically
+      expect(
+        screen.getByRole("link", { name: /#order-a.*Received/i }),
+      ).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("clears the queue and cancels polling on logout", async () => {
+    vi.useFakeTimers();
+
+    try {
+      const mock = createMockClient(createSession());
+
+      const order = {
+        id: "order-a",
+        status: "received",
+        receivedAt: new Date().toISOString(),
+        totalCents: 1200,
+        currency: "NZD",
+      };
+
+      // Load one order and leave the next request unfinished
+      const refresh = Promise.withResolvers();
+
+      const fetchOrders = vi
+        .fn()
+        .mockResolvedValueOnce(Response.json([order]))
+        .mockReturnValueOnce(refresh.promise);
+
+      vi.stubGlobal("fetch", fetchOrders);
+
+      // Open the vendor dashboard
+      await act(async () => {
+        renderApplication(mock.client, "/vendors/17/dashboard");
+      });
+
+      expect(screen.getByText("#order-a")).toBeTruthy();
+
+      // Trigger automatic refresh
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+      expect(fetchOrders).toHaveBeenCalledTimes(2);
+
+      // Retrieve the unfinished request's cancellation signal
+      const signal = fetchOrders.mock.calls[1][1].signal;
+
+      expect(signal.aborted).toBe(false);
+
+      // Simulate the operator logging out
+      await act(async () => {
+        mock.emit("SIGNED_OUT", null);
+      });
+
+      // Verify cancellation, redirection and removal of orders
+      expect(signal.aborted).toBe(true);
+      expect(screen.getByTestId("current-path").textContent).toBe("/login");
+      expect(screen.queryByText("#order-a")).toBeNull();
+
+      // Simulate a late backend response
+      await act(async () => {
+        refresh.resolve(Response.json([order]));
+      });
+
+      // Ensure refreshing has stopped
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+      expect(screen.queryByText("#order-a")).toBeNull();
+      expect(fetchOrders).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("loads and refreshes the signed-in vendor queue, and clears it when access ends", async () => {
     const order = {
       id: "order-a",
