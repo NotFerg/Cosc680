@@ -323,3 +323,36 @@ it("sign-out cancels the outstanding read and clears its timer", async () => {
   expect(screen.queryByRole("alert")).toBeNull();
   expect(fetchOrders).toHaveBeenCalledOnce();
 });
+it("updates automatically and stops polling after collection", async () => {
+  vi.useFakeTimers();
+
+  // Simulate the operator advancing an order
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(statusResponse(firstOrder, "preparing"))
+    .mockResolvedValueOnce(statusResponse(firstOrder, "ready_for_pickup"))
+    .mockResolvedValueOnce(statusResponse(firstOrder, "collected"));
+
+  // Customer opens their order
+  await act(async () => {
+    renderStatus(request);
+  });
+
+  expect(screen.getByText("Preparing")).toBeTruthy();
+
+  // No refresh before 10 seconds
+  await act(() => vi.advanceTimersByTimeAsync(9_999));
+  expect(request).toHaveBeenCalledTimes(1);
+
+  // Automatic refresh after 10 seconds
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(screen.getByText("Ready for Pickup")).toBeTruthy();
+
+  // Next automatic refresh
+  await act(() => vi.advanceTimersByTimeAsync(10_000));
+  expect(screen.getByText("Collected")).toBeTruthy();
+
+  // Collected orders should stop refreshing
+  await act(() => vi.advanceTimersByTimeAsync(30_000));
+  expect(request).toHaveBeenCalledTimes(3);
+});
